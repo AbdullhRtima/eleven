@@ -124,7 +124,7 @@ export async function launch({ width = 1280, height = 900 } = {}) {
     requests() { return events.filter((e) => e.method === "Network.requestWillBeSent").map((e) => e.params.request.url); },
     exceptions() { return events.filter((e) => e.method === "Runtime.exceptionThrown").map((e) => e.params.exceptionDetails.exception?.description || e.params.exceptionDetails.text); },
     async shot(file) { const r = await send("Page.captureScreenshot", { format: "png" }); fs.writeFileSync(file, Buffer.from(r.result.data, "base64")); },
-    async close() { try { ws.close(); } catch {} proc.kill(); await sleep(300); fs.rmSync(ud, { recursive: true, force: true }); },
+    async close() { try { ws.close(); } catch {} proc.kill(); await sleep(300); fs.rmSync(ud, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); },   // retries: on Windows Chrome may hold its profile a moment after exit
   };
   return api;
 }

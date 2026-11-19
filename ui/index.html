@@ -114,13 +114,12 @@ h1, h2, h3, h4 { letter-spacing: -.01em; }
 /* Shell */
 .shell { display: grid; grid-template-columns: var(--side) minmax(0, 1fr); height: calc(100% - var(--top)); }
 body.disconnected .shell { grid-template-columns: minmax(0, 1fr); }
-body.disconnected #side, body.disconnected #graphBtn, body.disconnected .folder { display: none; }
+body.disconnected #side, body.disconnected #graphBtn, body.disconnected .folder, body.disconnected #waitBtn, body.disconnected #banner { display: none; }
 #side { border-right: 1px solid var(--border); background: var(--bg-2); overflow: auto; padding: 10px 8px 24px; }
 .side-head { display: none; }
 #scrim { display: none; }
 main { position: relative; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); overflow: hidden; }
 main.split { grid-template-columns: minmax(0, 1fr) minmax(380px, 44%); }
-#bar { grid-column: 1 / -1; }
 .lostbar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 10px 16px; background: var(--warn-soft); color: var(--text);
   border-bottom: 1px solid var(--border); font-size: 14px; }
 .lostbar b { color: var(--danger); font-weight: 600; }
@@ -156,41 +155,87 @@ main:not(.split) #graphPane { border-left: 0; }
 .pulse { animation: pulse 1.5s ease-out; }
 @keyframes pulse { from { background-color: var(--accent-soft); } to { background-color: transparent; } }
 
-/* Home */
-.home-h { font: 400 40px/1.05 var(--f-display); margin: 4px 0 22px; letter-spacing: -.015em; }
+/* Home: the board (007). Columns by item state; layout follows the home's own width (container query), not the viewport. */
+.home { container-type: inline-size; }
+.home-h { font: 400 40px/1.05 var(--f-display); margin: 4px 0 0; letter-spacing: -.015em; flex: 1 1 auto; }
+.home-h:focus { outline: none; }
+.hrow { display: flex; align-items: flex-end; gap: 12px 20px; flex-wrap: wrap; margin-bottom: 18px; }
+.filter { position: relative; display: flex; align-items: center; flex: 0 1 280px; min-width: 0; }
+.filter > svg { position: absolute; left: 12px; width: 15px; height: 15px; color: var(--muted); pointer-events: none; }
+.filter input { width: 100%; height: 38px; padding: 0 36px 0 34px; border: 1px solid var(--border-2); border-radius: 999px; background: var(--panel);
+  color: var(--text); font: inherit; font-size: 14px; }
+.filter input::placeholder { color: var(--muted); opacity: 1; }
+.filter input::-webkit-search-cancel-button { display: none; }
+.filter input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.filter .clr { position: absolute; right: 5px; width: 30px; height: 30px; border-radius: 50%; color: var(--muted); display: grid; place-items: center; }
+.filter .clr:hover { background: var(--bg-2); color: var(--text); }
+.filter .clr svg { width: 14px; height: 14px; }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.fstat { font-size: 13px; color: var(--muted); margin: -8px 0 14px; }
+.nomatch { padding: 28px 16px; text-align: center; border: 1px dashed var(--border-2); border-radius: 12px; color: var(--muted); margin: 0 0 16px; }
+.jump { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; }
+.jump button { display: inline-flex; align-items: center; gap: 6px; padding: 0 14px; min-height: 44px; border: 1px solid var(--border); border-radius: 999px;
+  background: var(--panel); font-size: 13px; font-weight: 600; white-space: nowrap; }
+.jump .n { font-family: var(--f-mono); }
+.board { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; align-items: start; }
+.bcol { min-width: 0; scroll-margin-top: 12px; }
+.bhead { display: flex; align-items: center; gap: 7px; padding: 0 2px 8px; margin: 0; font-size: 14px; font-weight: 600; letter-spacing: 0; }
+.bhead .cnt { margin-left: auto; font: 500 12.5px var(--f-mono); color: var(--muted); }
+.c-waiting .bhead { color: var(--warn); }
+.c-waiting .bhead .sg, .jump .j-waiting { color: var(--warn); } .c-working .bhead .sg, .jump .j-working { color: var(--accent); }
+.c-todo .bhead .sg, .jump .j-todo { color: var(--muted); } .c-done .bhead .sg, .jump .j-done { color: var(--ok); }
+.bcards { display: flex; flex-direction: column; gap: 8px; }
+.bcards:empty { display: none; }
+.bempty { padding: 14px 8px; font-size: 13px; color: var(--muted); text-align: center; border: 1px dashed var(--border-2); border-radius: 10px; }
+.bempty b { display: block; color: var(--ok-ink); font-weight: 600; margin-bottom: 2px; }
+.showall { width: 100%; min-height: 44px; margin-top: 6px; padding: 8px; border-radius: 8px; font-size: 13px; font-weight: 500; color: var(--accent-ink); }
+.showall:hover { background: color-mix(in srgb, var(--border) 55%, transparent); }
+@container (min-width: 440px) {
+  .jump { display: none; }
+  .board { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  .bcol { background: var(--bg-2); border: 1px solid var(--border); border-radius: 12px; padding: 10px; }
+  .bcol.c-waiting { background: color-mix(in srgb, var(--warn-soft) 70%, var(--bg-2)); border-color: color-mix(in srgb, var(--warn) 35%, var(--border)); }
+  .bhead { padding: 2px 4px 10px; font-size: 13px; }
+}
+@container (min-width: 840px) { .board { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .cards { display: flex; flex-direction: column; gap: 12px; }
-.card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.card { position: relative; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 12px 13px; display: flex; flex-direction: column;
+  gap: 7px; min-width: 0; }
+.card:hover { border-color: var(--border-2); }
 .card.s-waiting { border-left: 3px solid var(--warn); background: var(--warn-soft); }
 .card.s-done { color: var(--muted); }
 .card.pulse { animation: cardpulse 1.5s ease-out; }
 @keyframes cardpulse { from { box-shadow: 0 0 0 3px var(--accent-soft); } to { box-shadow: 0 0 0 3px transparent; } }
-.c-title { font-size: 16px; font-weight: 600; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+.c-open { position: absolute; inset: 0; border-radius: inherit; z-index: 0; }   /* the whole card opens the reader: one tab stop, labelled */
+.c-open:focus-visible { outline: none; }
+.card:has(> .c-open:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.c-title { font-size: 15px; font-weight: 600; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
   overflow-wrap: anywhere; letter-spacing: -.01em; }
-.c-title .id { color: var(--muted); font: 500 13px var(--f-mono); margin-right: 8px; }
-.c-title a { color: inherit; }
-.c-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-.chip { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 600; }
-.chip .dot { width: 12px; height: 12px; display: grid; place-items: center; }
-.chip.s-waiting { color: var(--warn); } .chip.s-working { color: var(--accent-ink); } .chip.s-done { color: var(--ok-ink); } .chip.s-idle, .chip.s-new { color: var(--muted); }
-.round { font: 12.5px var(--f-mono); color: var(--muted); }
-.round.near { color: var(--danger); }
-.sent { font-size: 15px; line-height: 1.55; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; cursor: pointer;
-  overflow-wrap: anywhere; color: var(--text); }
-.card.s-done .sent { color: var(--muted); }
-.sent.open { display: block; }
-.sent code, .doc code, .q-body code { font-size: .86em; background: color-mix(in srgb, var(--text) 7%, transparent); padding: .08em .35em; border-radius: 4px; }
-.more { align-self: flex-start; font-size: 13px; color: var(--accent-ink); font-weight: 500; }
-.warnline { margin: 0; font-size: 13px; color: var(--danger); }
-details.q { margin-top: 2px; }
-details.q summary { list-style: none; cursor: pointer; font-size: 14px; font-weight: 600; color: var(--warn); display: inline-flex; align-items: center; gap: 6px; padding: 4px 0; }
-details.q summary::-webkit-details-marker { display: none; }
-details.q summary svg { width: 10px; height: 10px; transition: transform .15s; }
-details.q[open] summary svg { transform: rotate(90deg); }
-.q-body { max-height: 50vh; overflow: auto; margin-top: 6px; padding: 4px 14px; background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
-  font-size: 14px; line-height: 1.6; overflow-wrap: anywhere; }
-.q-body ol, .q-body ul { padding-left: 22px; }
-.q-body li { margin: 6px 0; }
-.q-foot { margin-top: 8px; font-size: 14px; }
+.c-title .id { color: var(--muted); font: 500 12.5px var(--f-mono); margin-right: 7px; }
+.sent { font-size: 14px; line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; color: var(--text); }
+.sent code, .doc code { font-size: .86em; background: color-mix(in srgb, var(--text) 7%, transparent); padding: .08em .35em; border-radius: 4px; }
+.chips { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+.tag { display: inline-flex; align-items: center; gap: 5px; min-height: 22px; padding: 0 8px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg);
+  font-size: 12px; font-weight: 500; color: var(--muted); white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.tag .sg { width: 10px; height: 10px; }
+.tag.round { font-family: var(--f-mono); font-size: 11.5px; }
+.tag.round.near { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 45%, var(--border)); }
+.tag.role { color: var(--accent-ink); border-color: color-mix(in srgb, var(--accent) 40%, var(--border)); }
+.tag.role .sg { color: var(--accent); }
+.tag.q { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 45%, var(--border)); }
+.tag.status .sg { color: var(--muted); }
+.warnline { margin: 0; font-size: 12.5px; color: var(--danger); }
+/* waiting badge (top bar, every view) and the "since you last looked" banner */
+.wbadge { display: inline-flex; align-items: center; gap: 7px; padding: 5px 12px; border-radius: 999px; border: 1px solid var(--warn); flex: none;
+  background: var(--warn-soft); color: var(--warn); font: 600 13px/1.4 var(--f-body); white-space: nowrap; }
+.wbadge .n { font-family: var(--f-mono); }
+.wbadge:hover { background: color-mix(in srgb, var(--warn) 14%, var(--warn-soft)); }
+.bars { grid-column: 1 / -1; }
+.banner { display: flex; align-items: center; gap: 12px; padding: 8px 16px; background: var(--accent-soft); color: var(--text); border-bottom: 1px solid var(--border); font-size: 14px; }
+.banner .b-txt { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.banner b { font-weight: 600; }
+.banner .b-more { color: var(--muted); }
+.banner .btn { padding: 5px 14px; font-size: 13px; flex: none; }
 .copyrow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
 .copyrow code { background: var(--code-bg); color: var(--code-text); padding: 8px 12px; border-radius: 10px; font-size: 13px; overflow-wrap: anywhere; }
 .skel { height: 120px; border-radius: 12px; background: var(--bg-2); border: 1px solid var(--border); animation: skel 1.4s ease-in-out infinite; }
@@ -343,12 +388,20 @@ button.imgoff:hover { color: var(--text); border-color: var(--muted); }
   .col { padding: 20px 16px 32px; }
   .pill .txt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   .pill { padding: 0; width: 44px; height: 44px; justify-content: center; }
-  details.q summary { min-height: 44px; margin: -8px 0; }
-  .more { min-height: 44px; margin: -12px 0 -10px; }
+  .wbadge { padding: 0 12px; height: 44px; gap: 6px; }
+  .wbadge .txt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .hrow { flex-direction: column; align-items: stretch; margin-bottom: 14px; }
+  .filter { flex: none; }
+  .filter input { height: 44px; font-size: 16px; }
+  .filter .clr { width: 36px; height: 36px; right: 4px; }
+  .banner { padding: 8px 12px; align-items: flex-start; }
+  .banner .btn { min-height: 36px; }
+  .card { padding: 13px 14px; }
   .icon-btn { width: 44px; height: 44px; }
   .crumbs .mid { display: none; }
   .crumbs .ell { display: inline; }
-  .folder-name { max-width: 40vw; }
+  .folder-name { max-width: 100%; }
+  .folder { flex: 0 1 auto; }
   #graphPane { padding: 12px; }
   .doc { font-size: 16px; }
   .framebox iframe { height: calc(100dvh - var(--top) - 170px); }
@@ -369,6 +422,7 @@ button.imgoff:hover { color: var(--text); border-color: var(--muted); }
     <div id="folderMenu" class="menu" hidden><button class="item" id="changeFolder">Change folder</button></div>
   </div>
   <span class="grow"></span>
+  <button id="waitBtn" class="wbadge" hidden></button>
   <div class="pillwrap">
     <button id="pill" class="pill" hidden><span class="dot"></span><span class="txt"></span></button>
     <div id="pillMenu" class="menu right" hidden><p>Pick the folder again to refresh.</p><button class="btn sm primary" id="pillOpen">Open the eleven folder</button></div>
@@ -386,7 +440,7 @@ button.imgoff:hover { color: var(--text); border-color: var(--muted); }
   </nav>
   <div id="scrim"></div>
   <main id="main">
-    <div id="bar"></div>
+    <div class="bars"><div id="bar"></div><div id="banner" class="banner" role="status" hidden></div></div>
     <div id="pane"><div class="col" id="view"></div></div>
     <section id="graphPane" hidden aria-label="Graph">
       <div class="g-top">
@@ -429,8 +483,8 @@ const S = {
   graphOpen: false,
   openDirs: new Set(),
   seenItems: new Set(),
-  openQ: new Set(),      // item ids whose open-questions disclosure is open
-  openSent: new Set(),   // item ids whose sentence is expanded
+  filter: "",            // the board's filter text (this session)
+  doneAll: false,        // Done column: show every done item, not the last 3
   busy: false,
   timer: null,
   saved: null,           // saved FSA handle
@@ -636,6 +690,41 @@ function reportTask(path, text, ids) {
 }
 /* @ledger-core:end */
 
+// ---------------------------------------------------------------- board rules (007): pure, over itemModel() results
+const BOARD_COLS = [["waiting", "Waiting on you", "waiting"], ["working", "Working", "working"], ["todo", "To do", "todo"], ["done", "Done", "done"]];
+const COL_OF = { waiting: "waiting", working: "working", idle: "todo", new: "todo", done: "done" };
+const DONE_SHOWN = 3;
+const roleOf = (it) => (it.state === "working" ? it.chip.replace(/^Working · /, "") : "");
+function boardColumns(items) {   // { waiting: [it], ... }: by item id; Done newest number first
+  const by = Object.fromEntries(BOARD_COLS.map(([k]) => [k, []]));
+  for (const it of items) by[COL_OF[it.state] || "todo"].push(it);
+  for (const k in by) by[k].sort((a, b) => (k === "done" ? b.id.localeCompare(a.id) : a.id.localeCompare(b.id)));
+  return by;
+}
+function itemMatches(it, q) {   // filter: item number, title, NEXT role or status words; case-insensitive substring
+  q = String(q || "").trim().toLowerCase();
+  if (!q) return true;
+  return [it.num, it.title, it.nextRole, it.chip].some((s) => String(s || "").toLowerCase().includes(q));
+}
+// "Since you last looked": base = { items: { id: [state, role] } } saved on this device. Lines that wait on you first, then Done.
+function itemDiff(base, items) {
+  const out = [];
+  for (const it of items) {
+    const b = base[it.id], role = roleOf(it);
+    let text = null, rank = 2;
+    if (!b) text = "is new";
+    else if (b[0] !== it.state) {
+      if (it.state === "waiting") { text = "waits on you"; rank = 0; }
+      else if (it.state === "done") { text = "moved to Done"; rank = 1; }
+      else if (it.state === "working") text = "is now with " + role;
+      else if (it.state === "idle") text = "waits for the CTO";
+      else text = "is not started";
+    } else if (it.state === "working" && (b[1] || "") !== role) text = "is now with " + role;
+    if (text) out.push({ rank, num: it.num, text });
+  }
+  return out.sort((a, b) => a.rank - b.rank);
+}
+
 function buildModel() {
   const ids = new Set();
   for (const d of S.dirs) { const m = d.match(/^work\/([^/]+)$/); if (m) ids.add(m[1]); }
@@ -651,9 +740,10 @@ async function fsaRoot(picked) {
   return { root: picked, name: picked.name };
 }
 // root: the eleven folder handle. save: { h, name } to store once the first scan finds a ledger (null = don't save).
+// seenId: which folder this is, for the banner baseline; refresh() looks it up with folderId() once the scan finds a ledger.
 function fsaSource(root, name, save = null) {
   return {
-    kind: "fsa", handle: root, name, save,
+    kind: "fsa", handle: root, name, save, seenId: undefined,
     async scan() {
       const files = new Map(), dirs = new Set();
       let ledger = false;
@@ -704,15 +794,17 @@ function snapshotSource(fileList) {
     for (let i = 1; i < parts.length; i++) dirs.add(parts.slice(0, i).join("/"));
     files.set(rel, { mtime: f.lastModified, read: () => f.text(), blob: async () => f });
   }
-  return { kind: "snapshot", name, async scan() { return { files, dirs, ledger }; } };
+  // A file list names no folder (two snapshots of "eleven" look alike), so a snapshot has no banner baseline (seenId null).
+  return { kind: "snapshot", name, seenId: null, async scan() { return { files, dirs, ledger }; } };
 }
 
 // Local helper (ui/serve.mjs) served this page: read the ledger from it over HTTP. Live updates without a folder picker.
-function localSource(name) {
+// id: serve.mjs's hash of the folder's real path (none from an older serve.mjs: then no banner baseline).
+function localSource(name, id) {
   const get = async (u) => { const r = await fetch(u, { cache: "no-store" }); if (!r.ok) throw new Error(`${u}: HTTP ${r.status}`); return r; };
   const at = (p) => "/__eleven/file?p=" + encodeURIComponent(p);
   return {
-    kind: "local", name,
+    kind: "local", name, seenId: id || null,
     async scan() {
       const s = await (await get("/__eleven/scan")).json();
       const files = new Map();
@@ -724,12 +816,14 @@ function localSource(name) {
   };
 }
 const localName = () => document.querySelector('meta[name="eleven-local"]')?.content ?? null;
+const localId = () => document.querySelector('meta[name="eleven-local-id"]')?.content || null;
 
 // TEST HOOK (harness only): window.__ELEVEN_TEST_FILES__ = { "work/001-x/brief.md": { text, mtime }, ... }
 // defined before this script runs replaces the folder picker. Re-read on every poll so a test can change it.
 function testSource() {
+  const name = window.__ELEVEN_TEST_NAME__ || "test";
   return {
-    kind: "test", name: window.__ELEVEN_TEST_NAME__ || "test",
+    kind: "test", name, seenId: name,
     async scan() {
       const src = window.__ELEVEN_TEST_FILES__ || {};
       const files = new Map(), dirs = new Set();
@@ -764,19 +858,37 @@ async function loadHandle() {
     return await new Promise((res) => { const q = db.transaction("h").objectStore("h").get("root"); q.onsuccess = () => res(q.result || null); q.onerror = () => res(null); });
   } catch { return null; }
 }
+// Which picked folder this is, for the banner baseline (QA F1). The browser shows no path, and every project picked as its
+// eleven folder is named "eleven". So keep the last SEEN_MAX eleven folders ({ id, h }, newest first, key "seen"), each with
+// a random id, and find the folder again with isSameEntry(). Null when that can't be stored: then no banner, never a false one.
+const SEEN_MAX = 20;
+async function folderId(h) {
+  try {
+    const db = await idb();
+    const list = await new Promise((res) => { const q = db.transaction("h").objectStore("h").get("seen"); q.onsuccess = () => res(Array.isArray(q.result) ? q.result : []); q.onerror = () => res([]); });
+    let i = -1;
+    for (let j = 0; j < list.length && i < 0; j++) { try { if (await list[j].h.isSameEntry(h)) i = j; } catch {} }
+    const e = i >= 0 ? list.splice(i, 1)[0] : { id: [...crypto.getRandomValues(new Uint8Array(12))].map((b) => b.toString(16).padStart(2, "0")).join(""), h };
+    list.unshift(e);
+    for (const old of list.splice(SEEN_MAX)) store.set(SEEN_PREFIX + "fsa:" + old.id, null);   // a folder dropped from the list takes its baseline along
+    await new Promise((res, rej) => { const t = db.transaction("h", "readwrite"); t.objectStore("h").put(list, "seen"); t.oncomplete = res; t.onerror = t.onabort = () => rej(t.error); });
+    return e.id;
+  } catch { return null; }
+}
 
 // ---------------------------------------------------------------- refresh loop
 async function refresh() {
   if (S.busy || !S.source) return;
   S.busy = true;
-  const first = S.first;
-  let ch = null;
+  // QA F2: a folder picked during any await below replaces S.source (and its own first refresh returns at once, busy).
+  // So this run reads and saves only `src`, and once S.source !== src it is dropped: it never saves, lists, renders or
+  // pauses a folder it didn't scan (security M3). All awaits come first; after the check, only synchronous writes.
+  const src = S.source, first = S.first;
+  let ch = null, stale = false;
   try {   // only reading the folder can mean "Lost access"; a render error never does (security M4)
-    const scan = await S.source.scan();
-    if (!scan.ledger) { S.noLedger = true; S.files = new Map(); S.dirs = new Set(); ch = { first: true, changed: new Set(), removed: new Set() }; }
-    else {
-      S.noLedger = false;
-      const changed = new Set(), removed = new Set(), next = new Map();
+    const scan = await src.scan();
+    const changed = new Set(), removed = new Set(), next = new Map();
+    if (scan.ledger) {
       for (const [p, e] of scan.files) {
         const old = S.files.get(p);
         if (old && old.mtime === e.mtime) { next.set(p, { ...old, entry: e }); continue; }
@@ -784,17 +896,25 @@ async function refresh() {
         next.set(p, { path: p, mtime: e.mtime, text, entry: e });
         changed.add(p);
       }
+      if (src.seenId === undefined) src.seenId = await folderId(src.handle);   // like M3 below: only a ledger folder joins the "seen" list
+    }
+    stale = S.source !== src;   // F2: another folder was picked meanwhile
+    if (stale) {}
+    else if (!scan.ledger) { S.noLedger = true; S.files = new Map(); S.dirs = new Set(); ch = { first: true, changed: new Set(), removed: new Set() }; }
+    else {
+      S.noLedger = false;
       for (const p of S.files.keys()) if (!next.has(p)) removed.add(p);
       const dirsChanged = [...scan.dirs].join("|") !== [...S.dirs].join("|");
       S.files = next; S.dirs = new Set(scan.dirs);
-      if (S.status === "paused" || S.status === "reading") setStatus(S.source.kind === "snapshot" ? "snapshot" : "live");
-      if (S.source.save) { saveHandle(S.source.save); S.source.save = null; }   // M3: persist only a folder that holds a ledger
+      if (S.status === "paused" || S.status === "reading") setStatus(src.kind === "snapshot" ? "snapshot" : "live");
+      if (src.save) { saveHandle(src.save); src.save = null; }   // M3: persist only a folder that holds a ledger
       ch = first || changed.size || removed.size || dirsChanged ? { first, changed, removed } : null;
     }
   } catch (e) {
-    if (first) { console.error(e); }
-    setStatus("paused");
+    stale = S.source !== src;
+    if (!stale) { if (first) { console.error(e); } setStatus("paused"); }
   }
+  if (stale) { S.busy = false; return refresh(); }   // read the folder that is open now
   try {
     if (ch) renderAll(ch); else if (S.status !== "paused") tick();
   } catch (e) {
@@ -815,7 +935,7 @@ function startSource(src) {
   S.seenItems = new Set(); S.cardCache = new Map(); S.treeHtml = ""; S.readerKey = ""; S.graph = null;
   document.body.classList.remove("disconnected");
   $("#menuBtn").hidden = false; $("#graphBtnPhone").hidden = false;
-  $("#folderBtn").textContent = src.name;
+  $("#folderBtn").textContent = src.name; $("#folderBtn").title = src.name;
   setStatus("reading");
   renderSkeleton();
   refresh().then(() => {
@@ -883,7 +1003,7 @@ function navigate(kind, path, opts = {}) {
   } else S.view = { kind: "home", path: null };
   if (opts.closeGraph || (S.graphOpen && !isWide())) S.graphOpen = false;
   if (isPhone()) setDrawer(false);
-  writeHash();
+  writeHash(opts.push);
   renderAll({ nav: true, anchor: opts.anchor });
   if (!opts.keepScroll) $("#pane").scrollTop = 0;
   if (opts.anchor) scrollToAnchor(opts.anchor);
@@ -894,12 +1014,18 @@ function openAncestors(path) {
   saveOpenDirs();
 }
 function saveOpenDirs() { store.set("eleven-open", JSON.stringify([...S.openDirs])); }
-function writeHash() {
+function writeHash(push = false) {   // push: a card opened a file, so Back (browser or phone) returns to the board
   const parts = [];
   if (S.view.kind === "file") parts.push("file=" + encodeURIComponent(S.view.path));
   if (S.graphOpen) parts.push("graph");
-  try { history.replaceState(null, "", parts.length ? "#" + parts.join("&") : location.pathname + location.search); } catch {}
+  const u = parts.length ? "#" + parts.join("&") : location.pathname + location.search;
+  try { push ? history.pushState(null, "", u) : history.replaceState(null, "", u); } catch {}
 }
+addEventListener("popstate", () => {
+  if (!S.source || !S.model) return;
+  const h = readHash();
+  if (h.file) navigate("file", h.file); else navigate("home", null, { closeGraph: true });
+});
 const safeDecode = (s) => { try { return decodeURIComponent(s); } catch { return null; } };
 function readHash() {   // security L6: a malformed part (e.g. #file=%E0%A4%A) is ignored, so the page falls back to Home
   const h = {};
@@ -932,6 +1058,8 @@ function renderAll(ch = {}) {
   if (S.view.kind === "file" && S.view.path && S.files.has(S.view.path)) openAncestors(S.view.path);
   renderTree(ch.first ? new Set() : changed);
   layoutPanes();
+  renderBadge();
+  renderBanner();
   if (S.view.kind === "home") renderHome(ch.first ? new Set() : changed);
   else {
     renderReader(changed, removed);
@@ -1096,33 +1224,54 @@ $("#tree").addEventListener("keydown", (e) => {
   e.preventDefault();
 });
 
-// ---------------------------------------------------------------- home
-const STATE_ORDER = { waiting: 0, working: 1, idle: 2, new: 2, done: 3 };
-function cardHtml(it, plainText) {   // plainText: the Markdown failed to render, so show the status with escaped text (M4)
-  const sentence = it.md && !plainText ? enhanceHtml(mdInline(it.sentence), it.tasks || it.brief || `work/${it.id}/x.md`) : esc(it.sentence);
+// ---------------------------------------------------------------- home: the board (007; design/mockup.html, tab "Proposed A")
+const SEARCH_SVG = `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.6"/><path d="m10.5 10.5 3 3"/></svg>`;
+const X_SVG = `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>`;
+// Markdown inline, without links: the whole card is one button, so a link inside it could never be reached (M4: still sanitised).
+function plainInline(text) {
+  const tpl = document.createElement("template");
+  tpl.innerHTML = mdInline(text);
+  for (const a of tpl.content.querySelectorAll("a")) a.replaceWith(...a.childNodes);
+  return tpl.innerHTML;
+}
+// What a card opens: the brief when the item waits on open questions in it, else tasks.md, else the brief, else the item's first file.
+function cardTarget(it) {
+  if (it.state === "waiting" && it.questionsMd && it.brief) return it.brief;
+  return it.tasks || it.brief || [...S.files.keys()].filter((p) => p.startsWith(`work/${it.id}/`)).sort()[0] || null;
+}
+function cardHtml(it, plainText) {   // plainText: the Markdown failed to render, so show the sentence as escaped text (M4)
+  const col = COL_OF[it.state] || "todo";
   const near = it.round && it.state !== "done" && it.round.n >= it.round.max - 2;   // QA B7: a done item is never "near the limit"
-  const titleEl = it.brief ? `<a href="#file=${esc(encodeURIComponent(it.brief))}" data-path="${esc(it.brief)}">${esc(it.title)}</a>` : esc(it.title);
-  const sentTarget = it.tasks || it.brief;
-  return `<div class="c-title" dir="auto" title="${esc(it.title)}"><span class="id mono">${esc(it.num)}</span>${titleEl}</div>
-    <div class="c-row"><span class="chip s-${it.state}"><span class="dot" aria-hidden="true">${glyphSvg(STATE_GLYPH[it.state])}</span>${esc(it.chip)}</span>
-      ${it.round ? `<span class="round${near ? " near" : ""}">Round ${it.round.n} of ${it.round.max}</span>` : ""}</div>
-    <div class="sent" dir="auto"${sentTarget ? ` data-go="${esc(sentTarget)}" role="link" tabindex="0"` : ""}>${sentence}</div>
-    <button class="more" hidden>Show more</button>
-    ${it.warn.concat(plainText ? ["Couldn't show this item's Markdown, so it is shown as plain text."] : []).map((w) => `<p class="warnline">⚠ ${esc(w)}</p>`).join("")}
-    ${it.state === "waiting" && it.questionsMd && !plainText ? `<details class="q"><summary>${CHEV}Open questions${it.questionsCount ? ` (${it.questionsCount})` : ""}</summary>
-      <div class="q-body doc">${enhanceHtml(mdHtml(it.questionsMd), it.brief)}</div>
-      <div class="q-foot"><a href="#file=${esc(encodeURIComponent(it.brief))}" data-path="${esc(it.brief)}">Open brief</a></div></details>` : ""}`;
+  const target = cardTarget(it);
+  const tags = [];
+  if (col === "working") tags.push(`<span class="tag role" title="NEXT task: ${esc(roleOf(it))}">${glyphSvg("working")}${esc(roleOf(it))}</span>`);
+  if (col === "todo") tags.push(`<span class="tag status">${glyphSvg(STATE_GLYPH[it.state])}${esc(it.chip)}</span>`);
+  if (it.round) tags.push(`<span class="tag round${near ? " near" : ""}">Round ${it.round.n} of ${it.round.max}</span>`);
+  if (it.state === "waiting" && it.questionsMd) tags.push(`<span class="tag q">${it.questionsCount ? `${it.questionsCount} question${it.questionsCount === 1 ? "" : "s"}` : "Open questions"}</span>`);
+  const sentence = col === "done" ? "" : `<div class="sent" dir="auto">${plainText ? esc(it.sentence) : it.md ? plainInline(it.sentence) : esc(it.sentence)}</div>`;
+  return `<button class="c-open" ${target ? `data-card="${esc(target)}"` : `data-carddir="work/${esc(it.id)}"`} aria-label="${esc(`${it.num} ${it.title}, ${it.chip}. Open`)}"></button>
+    <div class="c-title" dir="auto" title="${esc(it.title)}"><span class="id mono">${esc(it.num)}</span>${esc(it.title)}</div>${sentence}
+    ${tags.length ? `<div class="chips">${tags.join("")}</div>` : ""}
+    ${it.warn.concat(plainText ? ["Couldn't show this item's Markdown, so it is shown as plain text."] : []).map((w) => `<p class="warnline">⚠ ${esc(w)}</p>`).join("")}`;
 }
 function renderHome(changed) {
   const view = $("#view");
-  view.classList.remove("wide");
-  if (S.openQAll) { S.model.items.forEach((i) => S.openQ.add(i.id)); S.openQAll = false; }
+  view.classList.add("wide");
   S.readerKey = "";
   if (!view.querySelector(".home")) {
-    view.innerHTML = `<section class="home"><h1 class="home-h" id="homeH"></h1><div id="homeExtra"></div><div class="cards" id="cards"></div></section>`;
-    S.cardCache = new Map();
+    view.innerHTML = `<section class="home"><div class="hrow"><h1 class="home-h" id="homeH" tabindex="-1"></h1>
+      <div class="filter" id="filterBox">${SEARCH_SVG}<label class="vh" for="filterIn">Filter items</label>
+        <input id="filterIn" type="search" autocomplete="off" spellcheck="false" placeholder="Filter: number, title or role">
+        <button class="clr" id="filterClr" aria-label="Clear filter" hidden>${X_SVG}</button></div></div>
+      <p class="fstat" id="fstat" aria-live="polite" hidden></p><div id="homeExtra"></div>
+      <nav class="jump" id="jump" aria-label="Jump to a column"></nav>
+      <div class="nomatch" id="nomatch" hidden></div>
+      <div class="board" id="board">${BOARD_COLS.map(([k, name, g]) => `<section class="bcol c-${k}" id="col-${k}" aria-labelledby="bh-${k}">
+        <h2 class="bhead" id="bh-${k}">${glyphSvg(g)}<span>${name}</span> <span class="cnt"></span></h2><div class="bcards"></div><div class="bfoot"></div></section>`).join("")}</div></section>`;
+    S.cardCache = new Map(); S.jumpHtml = "";
+    $("#filterIn").value = S.filter;
   }
-  const items = [...S.model.items].sort((a, b) => STATE_ORDER[a.state] - STATE_ORDER[b.state] || a.id.localeCompare(b.id));
+  const items = S.model.items;
   const waiting = items.filter((i) => i.state === "waiting").length;
   $("#homeH").textContent = !items.length ? "No items yet." : waiting === 0 ? "Nothing waits on you" : waiting === 1 ? "1 item waits on you" : `${waiting} items wait on you`;
   const extra = $("#homeExtra");
@@ -1132,42 +1281,118 @@ function renderHome(changed) {
       $("#copyBtn").onclick = async () => { try { await navigator.clipboard.writeText($("#cmd").textContent); $("#copyBtn").textContent = "Copied"; } catch {} };
     }
   } else extra.innerHTML = "";
-  const box = $("#cards");
-  const keep = new Set(items.map((i) => i.id));
-  for (const el of $$(".card", box)) if (!keep.has(el.dataset.item)) { el.remove(); S.cardCache.delete(el.dataset.item); }
-  const touched = new Set([...changed].map(itemOf).filter(Boolean));
-  items.forEach((it, idx) => {
-    let html;
-    try { html = cardHtml(it); } catch { html = cardHtml(it, true); }
-    let el = box.querySelector(`.card[data-item="${CSS.escape(it.id)}"]`);
-    if (!el || S.cardCache.get(it.id) !== html) {
-      const fresh = document.createElement("article");
-      fresh.className = `card s-${it.state}`; fresh.dataset.item = it.id;
-      fresh.innerHTML = html;
-      const qScroll = el && $(".q-body", el)?.scrollTop;   // QA B3: keep the scroll inside the questions box
-      if (el) el.replaceWith(fresh); else box.appendChild(fresh);
-      el = fresh;
-      S.cardCache.set(it.id, html);
-      const d = $("details.q", el);
-      if (d) { d.open = S.openQ.has(it.id); d.addEventListener("toggle", () => { d.open ? S.openQ.add(it.id) : S.openQ.delete(it.id); }); }
-      if (qScroll && $(".q-body", el)) $(".q-body", el).scrollTop = qScroll;
-      const sent = $(".sent", el), more = $(".more", el);
-      if (S.openSent.has(it.id)) sent.classList.add("open");
-      more.onclick = () => {
-        const open = !sent.classList.contains("open");
-        sent.classList.toggle("open", open); open ? S.openSent.add(it.id) : S.openSent.delete(it.id);
-        more.textContent = open ? "Show less" : "Show more";
-      };
-      requestAnimationFrame(() => {
-        const open = sent.classList.contains("open");
-        if (open) { more.hidden = false; more.textContent = "Show less"; }
-        else more.hidden = sent.scrollHeight <= sent.clientHeight + 1;
-      });
-    }
-    if (box.children[idx] !== el) box.insertBefore(el, box.children[idx]);
-    if (touched.has(it.id) && !reduced()) pulse(el);
-  });
+  $("#filterBox").hidden = !items.length;
+  renderBoard(new Set([...changed].map(itemOf).filter(Boolean)));
 }
+// Place each visible card in its column, reusing unchanged card elements (so focus, and the filter box above, survive a poll).
+function renderBoard(touched = new Set()) {
+  const board = $("#board");
+  if (!board) return;
+  const items = S.model.items, q = S.filter.trim();
+  const cols = boardColumns(items);
+  let shown = 0;
+  const keep = new Set(), stale = [];
+  for (const [k, name, g] of BOARD_COLS) {
+    const all = cols[k], list = all.filter((it) => itemMatches(it, q));
+    shown += list.length;
+    const cut = k === "done" && !S.doneAll && !q && list.length > DONE_SHOWN;
+    const show = cut ? list.slice(0, DONE_SHOWN) : list;
+    const sec = $("#col-" + k), box = $(".bcards", sec);
+    $(".cnt", sec).textContent = q ? `${list.length} of ${all.length}` : String(all.length);
+    show.forEach((it, idx) => {
+      keep.add(it.id);
+      let html;
+      try { html = cardHtml(it); } catch { html = cardHtml(it, true); }
+      let el = board.querySelector(`.card[data-item="${CSS.escape(it.id)}"]`);
+      if (!el || S.cardCache.get(it.id) !== html) {
+        const fresh = document.createElement("article");
+        fresh.className = `card s-${it.state}`; fresh.dataset.item = it.id;
+        fresh.innerHTML = html;
+        if (el) el.replaceWith(fresh);
+        el = fresh;
+        S.cardCache.set(it.id, html);
+      }
+      if (box.children[idx] !== el) box.insertBefore(el, box.children[idx] || null);
+      if (touched.has(it.id) && !reduced()) pulse(el);
+    });
+    stale.push(...[...box.children].slice(show.length));
+    const foot = $(".bfoot", sec);
+    const footHtml = !list.length
+      ? (k === "waiting" && !q ? `<div class="bempty"><b>Nothing waits on you.</b>The team is working.</div>`
+        : `<div class="bempty">${q ? "No match here." : { working: "No task is running.", todo: "Nothing queued.", done: "Nothing done yet." }[k] || ""}</div>`)
+      : cut ? `<button class="showall" data-doneall="1">Show all ${list.length} done</button>`
+      : k === "done" && S.doneAll && !q && list.length > DONE_SHOWN ? `<button class="showall" data-doneall="0">Show the last ${DONE_SHOWN}</button>` : "";
+    if (foot.innerHTML !== footHtml) foot.innerHTML = footHtml;
+  }
+  for (const el of stale) if (!keep.has(el.dataset.item)) { el.remove(); S.cardCache.delete(el.dataset.item); }
+  const none = !!q && shown === 0;
+  board.hidden = none || !items.length;
+  const nm = $("#nomatch");
+  nm.hidden = !none;
+  if (none) nm.innerHTML = `No item matches “${esc(q)}”. <button class="linkbtn" data-clearfilter>Clear filter</button>`;
+  const st = $("#fstat");
+  st.hidden = !q;
+  st.textContent = q ? `Showing ${shown} of ${items.length} item${items.length === 1 ? "" : "s"}` : "";
+  $("#filterClr").hidden = !S.filter;
+  const jump = $("#jump"), jh = none || !items.length ? "" : BOARD_COLS.map(([k, name, g]) =>
+    `<button data-jump="${k}">${glyphSvg(g, "sg j-" + k)}${name} <span class="n">${cols[k].filter((it) => itemMatches(it, q)).length}</span></button>`).join("");
+  if (S.jumpHtml !== jh) { jump.innerHTML = jh; S.jumpHtml = jh; }
+  jump.hidden = !jh;
+}
+function setFilter(v) {
+  S.filter = v;
+  if ($("#filterIn") && $("#filterIn").value !== v) $("#filterIn").value = v;
+  renderBoard();
+  testOut();
+}
+// Waiting badge: on every view. Takes you to the Waiting column (and clears a filter that hides a waiting item).
+function renderBadge() {
+  const n = S.model ? S.model.items.filter((i) => i.state === "waiting").length : 0;
+  const b = $("#waitBtn");
+  b.hidden = !n;
+  if (!n) return;
+  const html = `${glyphSvg("waiting")}<span class="n">${n}</span><span class="txt">${n === 1 ? "waits on you" : "wait on you"}</span>`;
+  if (b.innerHTML !== html) b.innerHTML = html;
+  b.setAttribute("aria-label", `${n} item${n === 1 ? " waits" : "s wait"} on you. Show them`);
+}
+$("#waitBtn").onclick = () => {
+  if (!S.model) return;
+  if (S.model.items.some((i) => i.state === "waiting" && !itemMatches(i, S.filter))) S.filter = "";
+  navigate("home", null, { closeGraph: true });
+  if ($("#filterIn")) $("#filterIn").value = S.filter;
+  const first = $("#col-waiting .c-open");
+  if (first) first.focus(); else $("#col-waiting")?.scrollIntoView({ block: "start" });
+};
+// "Since you last looked": a baseline of item states kept in this browser only, per folder. Saved silently on the first visit,
+// and again only on "Got it", so the banner survives a reload until it is dismissed. Keyed by the source's folder id, never its
+// name (QA F1); a source without one (snapshot) has no baseline and no banner. Old "eleven-seen:<name>" keys are never read.
+const SEEN_PREFIX = "eleven-since:";
+const seenKey = () => (S.source?.seenId ? SEEN_PREFIX + S.source.kind + ":" + S.source.seenId : null);
+function loadSeen() { const k = seenKey(); if (!k) return null; try { const v = JSON.parse(store.get(k) || "null"); return v && v.items && typeof v.items === "object" ? v : null; } catch { return null; } }
+function saveSeen() { const k = seenKey(); if (k) store.set(k, JSON.stringify({ at: Date.now(), items: Object.fromEntries(S.model.items.map((i) => [i.id, [i.state, roleOf(i)]])) })); }
+function renderBanner() {
+  const el = $("#banner");
+  let seen = loadSeen();
+  if (!seen) { saveSeen(); seen = loadSeen(); }
+  const lines = seen && S.view.kind === "home" ? itemDiff(seen.items, S.model.items) : [];
+  S.bannerLines = lines.map((l) => `${l.num} ${l.text}`);
+  if (!lines.length) { el.hidden = true; el.innerHTML = ""; S.bannerHtml = ""; return; }
+  const d = new Date(seen.at), today = new Date().toDateString() === d.toDateString();
+  const when = (today ? "" : d.toLocaleDateString("en-US", { month: "short", day: "numeric" }) + ", ") + fmtClock(d);
+  const shown = lines.slice(0, 3), more = lines.length - shown.length;
+  const html = `<div class="b-txt">Since you last looked (${esc(when)}): ${shown.map((l) => `<b>${esc(l.num)}</b> ${esc(l.text)}`).join(" · ")}${more > 0 ? ` <span class="b-more">and ${more} more</span>` : ""}</div>
+    <button class="btn" id="bannerOk">Got it</button>`;
+  if (S.bannerHtml !== html) { el.innerHTML = html; S.bannerHtml = html; }
+  el.hidden = false;
+}
+$("#banner").addEventListener("click", (e) => {
+  if (!e.target.closest("#bannerOk") || !S.model) return;
+  saveSeen();
+  renderBanner();
+  testOut();
+  $("#homeH")?.focus();
+});
+$("#view").addEventListener("input", (e) => { if (e.target.id === "filterIn") setFilter(e.target.value); });
 $("#view").addEventListener("click", (e) => {
   const a = e.target.closest("a[data-path]");
   if (a) { e.preventDefault(); return navigate("file", a.dataset.path, { anchor: a.dataset.anchor }); }
@@ -1182,24 +1407,34 @@ $("#view").addEventListener("click", (e) => {
   }
   const img = e.target.closest("button.imgoff[data-src]");
   if (img) { const i = document.createElement("img"); i.referrerPolicy = "no-referrer"; i.alt = ""; i.src = img.dataset.src; img.replaceWith(i); return; }
-  const go = e.target.closest("[data-go]");
-  if (go && !e.target.closest("a")) return navigate("file", go.dataset.go);
+  const card = e.target.closest(".c-open");
+  if (card) return card.dataset.card ? navigate("file", card.dataset.card, { push: true }) : showDir(card.dataset.carddir);
+  const ctl = e.target.closest("[data-doneall], [data-jump], [data-clearfilter], #filterClr");
+  if (ctl) {
+    if (ctl.dataset.doneall) { S.doneAll = ctl.dataset.doneall === "1"; renderBoard(); return $(`#col-done [data-doneall]`)?.focus(); }
+    if (ctl.dataset.jump) { const c = $("#col-" + ctl.dataset.jump); c?.scrollIntoView({ block: "start" }); return ($(".c-open", c) || c)?.focus({ preventScroll: true }); }
+    setFilter(""); return $("#filterIn")?.focus();
+  }
   const crumb = e.target.closest("[data-crumb]");
   if (crumb) {
     const c = crumb.dataset.crumb;
     if (c === "home") return navigate("home");
-    if (c.startsWith("dir:")) { const d = c.slice(4); S.openDirs.add(d); openAncestors(d + "/x"); saveOpenDirs(); renderTree(new Set()); if (isPhone()) setDrawer(true); const el = $(`#tree [data-dir="${CSS.escape(d)}"]`); el?.focus(); return; }
+    if (c.startsWith("dir:")) return showDir(c.slice(4));
     return navigate("file", c);
   }
 });
+function showDir(d) {   // open a folder in the tree (the drawer on a phone) and focus it
+  S.openDirs.add(d); openAncestors(d + "/x"); saveOpenDirs(); renderTree(new Set());
+  if (isPhone()) setDrawer(true);
+  $(`#tree [data-dir="${CSS.escape(d)}"]`)?.focus();
+}
 function toast(msg) {
   const t = $("#toast"); t.textContent = msg; t.hidden = false;
   clearTimeout(S.toastT); S.toastT = setTimeout(() => { t.hidden = true; }, 3500);
 }
 $("#view").addEventListener("keydown", (e) => {
   if (e.target.classList?.contains("ref-off") && e.key === "Enter") { e.preventDefault(); return e.target.click(); }
-  const go = e.target.closest("[data-go]");
-  if (go && (e.key === "Enter" || e.key === " ") && e.target === go) { e.preventDefault(); navigate("file", go.dataset.go); }
+  if (e.target.id === "filterIn" && e.key === "Escape" && S.filter) { e.preventDefault(); e.stopPropagation(); setFilter(""); }
 });
 
 // ---------------------------------------------------------------- reader
@@ -1427,6 +1662,7 @@ function renderConnect() {
 }
 function renderNoLedger() {
   $("#tree").innerHTML = ""; S.treeHtml = "";
+  $("#waitBtn").hidden = true; $("#banner").hidden = true;
   $("#graphPane").hidden = true; $("#pane").hidden = false;
   $("#view").innerHTML = `<div class="connect"><h1>No eleven folder here.</h1><p>Pick the eleven folder in your project, or install eleven first.</p>
     <button class="btn primary" id="nlOpen">Open the eleven folder</button></div>`;
@@ -1884,6 +2120,9 @@ function testOut() {
   const wm = workModel();
   el.textContent = JSON.stringify({
     items: S.model.items.map((i) => ({ id: i.id, state: i.state, chip: i.chip, sentence: i.sentence, round: i.round, warn: i.warn, questions: i.questionsCount, questionsShown: i.state === "waiting" && !!i.questionsMd })),
+    board: { cols: Object.fromEntries(Object.entries(boardColumns(S.model.items)).map(([k, l]) => [k, l.map((i) => i.id)])), filter: S.filter,
+      shown: Object.fromEntries(BOARD_COLS.map(([k]) => [k, $$(`#col-${k} .card`).map((c) => c.dataset.item)])),
+      badge: $("#waitBtn").hidden ? 0 : +$("#waitBtn .n").textContent, banner: S.bannerLines || [] },
     workGraph: {
       project: wm.project.title,
       items: wm.items.map(({ it, tasks, files }) => ({ id: it.id, state: it.state, collapsed: G.collapsed.has(it.id),
@@ -1902,14 +2141,12 @@ try { S.openDirs = new Set(JSON.parse(store.get("eleven-open") || "[]")); } catc
   applyTheme(h.theme && THEMES.includes(h.theme) ? h.theme : theme, !h.theme);
   if (h.file) { S.view = { kind: "file", path: h.file }; }
   if (h.graph) S.graphOpen = true;
-  if (h.q === true) S.openQAll = true;            // #q opens every questions disclosure (harmless deep link)
-  else if (h.q) S.openQ = new Set(String(h.q).split(","));
   S.hashAnchor = h.at || null;
   if (window.__ELEVEN_TEST_FILES__) {
     startSource(testSource());
     await new Promise((r) => setTimeout(r, 0));
   } else if (localName() !== null) {
-    startSource(localSource(localName()));
+    startSource(localSource(localName(), localId()));
   } else if ("showDirectoryPicker" in window) {
     let rec = await loadHandle();
     if (rec && !rec.h) {   // old format: a bare handle that may be the whole project (M3). Keep only its eleven/ part.
