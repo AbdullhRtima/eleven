@@ -604,6 +604,61 @@ try {
   const l6v = l6 >= 0 ? await b.ev(`[S.view.kind,document.querySelectorAll('.card').length,document.getElementById('homeH').textContent]`) : null;
   check("L6", "#file=%E0%A4%A (malformed) is ignored: Home shows, no exception", l6 >= 0 && eq(l6v, ["home", 15, "5 items wait on you"]), { l6, l6v });
 
+  // ------------------------------------------------------------ P1 (item 003): every kit playbook in templates/playbooks/ copies unchanged into a tasks.md
+  // and parses with the UI's own ledger-core: one NEXT, no warnings, `Round: 0 / 10`, a `Playbook:` line, the template's header, known roles.
+  // The list is read from disk, so a new playbook is covered without touching this file.
+  const KIT = path.join(HERE, "..", "..");
+  const PB_DIR = path.join(KIT, "templates", "playbooks");
+  const pbs = fs.existsSync(PB_DIR) ? fs.readdirSync(PB_DIR).filter((n) => n.endsWith(".md")).sort() : [];
+  check("P1", "templates/playbooks/ has playbooks to check", pbs.length > 0, pbs);
+  const coreSrc = ui.slice(ui.indexOf("/* @ledger-core:start */"), ui.indexOf("/* @ledger-core:end */"));
+  const core = new Function(coreSrc + "\nreturn { parseTasks, statusKind, itemModel };")();
+  const tmplHead = fs.readFileSync(path.join(KIT, "templates", "tasks.md"), "utf8").split(/\r?\n/).find((l) => l.trim().startsWith("|"));
+  const ROLES = new Set(fs.readdirSync(path.join(KIT, "agents")).filter((n) => n.endsWith(".md")).map((n) => n.slice(0, -3).toLowerCase()));
+  const pbText = Object.fromEntries(pbs.map((n) => [n, fs.readFileSync(path.join(PB_DIR, n), "utf8")]));
+  const pbRows = {};
+  for (const n of pbs) {
+    const text = pbText[n], lines = text.split(/\r?\n/), name = n.slice(0, -3);
+    const rows = core.parseTasks(text) || [];
+    pbRows[n] = rows;
+    const kinds = rows.map((r) => core.statusKind(r.status));
+    const m = core.itemModel("900-playbook", new Map([["work/900-playbook/tasks.md", { text }]]));
+    const got = { rows: rows.length, kinds, state: m.state, round: m.round, warn: m.warn };
+    check("P1", `${n}: parses; row 1 is the only NEXT, the rest todo; no warnings; working or waiting; round 0 of 10`,
+      rows.length > 0 && kinds[0] === "next" && kinds.slice(1).every((k) => k === "todo") && m.warn.length === 0 &&
+      ["working", "waiting"].includes(m.state) && eq(m.round, { n: 0, max: 10 }), got);
+    check("P1", `${n}: has the line 'Round: 0 / 10' and the line 'Playbook: ${name}'`,
+      lines.includes("Round: 0 / 10") && lines.some((l) => l.startsWith("Playbook:") && l.slice(9).trim() === name),
+      lines.filter((l) => /^(Round|Playbook):/.test(l)));
+    const head = lines.find((l) => l.trim().startsWith("|"));
+    check("P1", `${n}: its first table line is the header of templates/tasks.md`, !!tmplHead && head === tmplHead, { head, tmplHead });
+    const bad = rows.map((r) => r.role.trim()).filter((r) => r !== "CEO" && !ROLES.has(r.toLowerCase()));
+    check("P1", `${n}: every role is CEO or a file in agents/`, rows.length > 0 && bad.length === 0, bad);
+  }
+  // The same files as items in the live UI: listed with no warning, and the reader shows the task table with one NEXT and hides the guidance comment.
+  const pbId = (n, i) => `${900 + i}-playbook-${n.slice(0, -3)}`;
+  const pbLedger = { "project.md": { text: "# Project: Playbooks\n", mtime: 1 } };
+  pbs.forEach((n, i) => { pbLedger[`work/${pbId(n, i)}/tasks.md`] = { text: pbText[n], mtime: 1 }; });
+  const PB_PAGE = path.join(OUT, "playbooks.html");
+  fs.writeFileSync(PB_PAGE, ui.replace("<head>", `<head>\n${TRAP}\n<script>window.__ELEVEN_TEST_NAME__="playbooks";window.__ELEVEN_TEST_FILES__=${JSON.stringify(pbLedger).replace(/</g, "\\u003c")};</script>`));
+  const pbGo = async (hash) => { await collect(); const t = await b.go(url.pathToFileURL(PB_PAGE).href + "#" + hash, READY); if (t < 0) throw new Error("playbook page did not load: " + hash); };
+  await pbGo("theme=light");
+  const pbOut = await out();
+  for (const [i, n] of pbs.entries()) {
+    const it = pbOut.items.find((x) => x.id === pbId(n, i));
+    check("P1", `${n} in the live UI: listed, working or waiting, no warnings`, !!it && ["working", "waiting"].includes(it.state) && it.warn.length === 0, it || pbOut.items.map((x) => x.id));
+    await pbGo("theme=light&file=" + encodeURIComponent(`work/${pbId(n, i)}/tasks.md`));
+    await b.waitFor(`!!document.querySelector('#view .doc table')`, 8000);
+    const comment = (pbText[n].match(/<!--([\s\S]*?)-->/)?.[1] || "").replace(/\s+/g, " ").trim();
+    const rd = await b.ev(`(()=>{const d=document.querySelector('#view .doc');const t=d?.querySelector('table');return t&&{
+      head:[...t.querySelectorAll('thead th')].map((c)=>c.textContent.trim()),rows:t.querySelectorAll('tbody tr').length,
+      nexts:[...t.querySelectorAll('tbody td')].filter((c)=>c.textContent.trim()==="NEXT").length,
+      commentShown:d.textContent.replace(/\\s+/g," ").includes(${JSON.stringify(comment.slice(-40))})}})()`);
+    check("P1", `${n} in the reader: the task table with every row, one NEXT; the guidance is an HTML comment the reader hides`,
+      rd && eq(rd.head, ["#", "Task", "Role", "Done condition", "Status"]) && rd.rows === pbRows[n].length && rd.nexts === 1 && comment.length >= 40 && rd.commentShown === false,
+      { ...rd, comment: comment.slice(-40) });
+  }
+
   // ------------------------------------------------------------ across every page
   await collect();
   check("C7", "no script from the ledger ran on any page", xssHits.length === 0, xssHits);

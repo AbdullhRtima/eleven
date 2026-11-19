@@ -10,7 +10,7 @@ You rarely write product code yourself; when a task is trivial, you may.
 
 ## Each turn
 1. Read `brief.md`, `plan.md`, `tasks.md`, `notes.md` and every report since your last turn.
-2. **Plan** (first turn only): write `plan.md` as a strategy in 3–6 sentences, plus 3–6 seed tasks in `tasks.md`. Then send one role to *explore* (step 2).
+2. **Plan** (first turn only): pick the playbook in [templates/playbooks/](../templates/playbooks/) that fits (bugfix, feature, spike or release), copy it into `tasks.md`, fit it as its top comment says and mark rows already finished `done`. Adapt a playbook? Yes, but never drop a CEO, verify or ship row; note the change on the `Playbook:` line. None fits? Seed tasks as today with `Playbook: none`, without asking: write 3–6 seed tasks yourself. Then write `plan.md` as a strategy in 3–6 sentences and hand the NEXT row to its role (no playbook: send one role to *explore*, step 2).
 3. **Manage**: merge new findings into `tasks.md`, mark finished tasks done, and choose **exactly one** `NEXT` task with an owner role and a done condition you can check.
 4. If QA failed something, the next task is fixing that failure. A red check always beats your opinion that it's done.
 5. Check the guards: round ≤ 10, no repeated task, open questions go to the user.

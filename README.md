@@ -155,6 +155,8 @@ Each role is one short Markdown file: what it does, what it never does, and when
 | 11 | [Tech writer](agents/writer.md) | README, docs, changelog |
 
 Not every item needs everyone. A one-line bug fix is CTO → engineer → QA.
+The CTO starts each item from a ready-made task list, a playbook in [templates/playbooks/](templates/playbooks/):
+bugfix, feature, spike or release.
 
 ## Watch it work
 
@@ -222,7 +224,7 @@ More in [docs/working-with-ai.md](docs/working-with-ai.md).
 AGENTS.md         the operating manual every agent reads first
 project.md        facts about this project (filled on first run)
 agents/*.md       the 11 roles
-templates/        brief, plan, tasks, notes, report, decision, project
+templates/        brief, plan, tasks, notes, report, decision, project, playbooks/
 work/<NNN>-slug/  one folder per item: the shared ledger
 decisions/        decision records that outlive an item
 docs/             the habits and research behind it, the CTO role, the roadmap
