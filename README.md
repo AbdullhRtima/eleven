@@ -287,7 +287,7 @@ More in [docs/working-with-ai.md](docs/working-with-ai.md).
 AGENTS.md         the operating manual every agent reads first
 project.md        facts about this project (filled on first run)
 agents/*.md       the 11 roles
-templates/        brief, plan, tasks, notes, report, decision, project, playbooks/
+templates/        brief, plan, tasks, notes, report, decision, project, retro, playbooks/
 work/<NNN>-slug/  one folder per item: the shared ledger
 decisions/        decision records that outlive an item
 docs/             the habits and research behind it, the CTO role, the roadmap

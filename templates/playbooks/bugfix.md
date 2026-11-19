@@ -20,3 +20,5 @@ Playbook: bugfix
 | 5 | Push the branch, open a pull request, wait for every CI check, then show the CEO the commit review | CTO | PR open; every CI check green | | todo |
 | 6 | CEO: review the commit and accept the fix | CEO | the CEO's word | | todo |
 | 7 | Ship: merge with `--ff-only`, release, write the changelog line, remove the worktree | CTO | `main` has the commit; changelog line written; worktree gone | | todo |
+| 8 | Retro: write `retro.md` from the ledger only (tasks.md, reports, notes.md) | CTO | retro.md has its five sections filled, at most 4,000 characters; no other file changed | | todo |
+| 9 | CEO: decide the proposals in retro.md | CEO | the CEO's word on each proposal, with its date; `cancelled (no proposals)` if there are none | | todo |

@@ -56,6 +56,7 @@ Copy the files from [templates/](templates/) to start one.
 | `tasks.md` | CTO | The task list. One task is `NEXT`. Only the CTO edits it. |
 | `notes.md` | any worker | What we know: findings, approaches, pitfalls, dead ends. **Max 8,000 characters. Rewritten as a whole, never appended.** |
 | `reports/<NN>-<role>.md` | the worker | One report per task, using [templates/report.md](templates/report.md). |
+| `retro.md` | CTO, at Ship | Rounds, failed or bounced tasks, guards fired, token cost, proposed edits ([template](templates/retro.md)). **Max 4,000 characters.** A proposal changes nothing until the user approves it. |
 
 Decisions that outlive an item go to `eleven/decisions/NNNN-<slug>.md` ([template](templates/decision.md)).
 
@@ -82,8 +83,8 @@ true and still useful, and delete the rest.
                         any "done" and sends the item back to step 3, where
                         the CTO may send it back to task N (see Guards)
    → repeat 3–5
-6. Ship       CTO       QA passed + user accepts → merge, release, close the item
-                                                    GATE: user accepts
+6. Ship       CTO       QA passed + user accepts → merge, release, write retro.md,
+                        then close the item         GATE: user accepts
 ```
 
 ### Guards
@@ -119,6 +120,7 @@ An item is done only when **all** of these hold:
 - build, lint, type-check and tests pass in CI (or locally if there is no CI yet)
 - security has no open high-severity finding on the change
 - docs and changelog reflect the change
+- `retro.md` exists in the item folder, written from [templates/retro.md](templates/retro.md)
 - the user has accepted it
 
 ## Branches

@@ -20,3 +20,5 @@ Playbook: release
 | 6 | Push the branch (never `main`), open a pull request, wait for every CI check | devops | PR open; every CI check green | | todo |
 | 7 | CEO: review the commit and approve the release | CEO | the CEO's word | | todo |
 | 8 | Ship: merge with `--ff-only`, tag, deploy, confirm it is live; if it breaks, revert first | CTO | tag on `main`; the live check passes; worktree gone | | todo |
+| 9 | Retro: write `retro.md` from the ledger only (tasks.md, reports, notes.md) | CTO | retro.md has its five sections filled, at most 4,000 characters; no other file changed | | todo |
+| 10 | CEO: decide the proposals in retro.md | CEO | the CEO's word on each proposal, with its date; `cancelled (no proposals)` if there are none | | todo |
