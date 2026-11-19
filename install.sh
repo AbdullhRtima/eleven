@@ -32,6 +32,16 @@ main() {
     return 1
   fi
 
+  # A linked eleven/ (or a linked kit item in it) would make us write or delete outside the project: refuse
+  # before touching anything. Only the parts below the project are checked; a linked project folder is fine.
+  local item
+  for item in "" AGENTS.md README.md install.sh install.ps1 agents templates docs ui project.md; do
+    if [[ -L "$dest${item:+/$item}" ]]; then
+      echo "Refusing to install: $dest${item:+/$item} is a link (symlink or junction). Replace it with a real folder or file." >&2
+      return 1
+    fi
+  done
+
   if (( update )) && [[ -e "$kit/.git" ]]; then
     # The kit is a git clone: fetch the newest version first. Local edits in the kit are never overwritten.
     if [[ -n "$(git -C "$kit" status --porcelain --untracked-files=no 2>/dev/null)" ]]; then
@@ -53,7 +63,6 @@ main() {
   fi
 
   mkdir -p "$dest/work" "$dest/decisions"
-  local item
   for item in AGENTS.md README.md install.sh install.ps1 agents templates docs ui; do
     if (( update )); then
       rm -rf "${dest:?}/$item"
@@ -66,10 +75,17 @@ main() {
   [[ -f "$dest/project.md" ]] || cp "$kit/templates/project.md" "$dest/project.md"
 
   if git -C "$project" rev-parse --git-dir >/dev/null 2>&1; then
-    local exclude
+    local exclude prefix line
     exclude="$(git -C "$project" rev-parse --path-format=absolute --git-path info/exclude)"
+    # Exclude patterns are read from the repo top, so a sub-folder install needs its path: /apps/web/eleven/.
+    prefix="$(git -C "$project" rev-parse --show-prefix 2>/dev/null)" || prefix=""
+    line="/${prefix}eleven/"
     mkdir -p "$(dirname "$exclude")"
-    grep -qxF "/eleven/" "$exclude" 2>/dev/null || echo "/eleven/" >> "$exclude"
+    if ! grep -qxF "$line" "$exclude" 2>/dev/null; then
+      # Start on a new line if the file doesn't end with one, or the user's last rule breaks.
+      if [[ -s "$exclude" && -n "$(tail -c 1 "$exclude")" ]]; then echo >> "$exclude"; fi
+      echo "$line" >> "$exclude"
+    fi
     echo "Hidden from git via $exclude"
   else
     echo "Not a git repo; add /eleven/ to your ignore file yourself if you need to."

@@ -89,6 +89,10 @@ and carries on with the kit you have. If you edited the kit itself, it stops and
 
 It refreshes `AGENTS.md`, `agents/`, `templates/`, `docs/` and `ui/`. Your `project.md`, `work/` and
 `decisions/` are never touched.
+
+If you installed eleven into a sub-folder of a repo with an older installer, `--update` now adds the line that
+hides it, such as `/apps/web/eleven/`, to `.git/info/exclude`. The old `/eleven/` line never hid that folder,
+so you may delete it from that file by hand.
 </details>
 
 ### The CTO skill (optional)
