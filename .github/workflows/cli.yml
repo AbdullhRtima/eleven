@@ -1,0 +1,98 @@
+name: CLI
+
+# The npx CLI (bin/), the npm package's contents, and the slash commands. The existing installer steps also run on
+# the CLI: see the `node` rows in installers.yml.
+on:
+  push:
+    paths: ["package.json", "VERSION", "bin/**", "commands/**", "test/cli/**", "install.sh", "install.ps1",
+            "AGENTS.md", "README.md", "agents/**", "templates/**", "docs/**", "site/**", "ui/index.html",
+            "ui/serve.mjs", ".gitattributes", ".github/workflows/cli.yml"]
+  pull_request:
+    paths: ["package.json", "VERSION", "bin/**", "commands/**", "test/cli/**", "install.sh", "install.ps1",
+            "AGENTS.md", "README.md", "agents/**", "templates/**", "docs/**", "site/**", "ui/index.html",
+            "ui/serve.mjs", ".gitattributes", ".github/workflows/cli.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: tests / ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0 (no cache, on purpose)
+        with:
+          node-version: 22
+      - name: CLI tests (arguments, install, update, commands, item 008 cases, symlinks, serve, package, parity)
+        run: |
+          node --version; git --version; command -v pwsh || true
+          node test/cli/run.mjs
+
+  package:
+    name: package / ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0 (no cache, on purpose)
+        with:
+          node-version: 22
+      - name: Exact file list, no dependencies or scripts, VERSION, command frontmatter, no bare npx (H1 L3 M3 M2)
+        run: |
+          npm pack --dry-run --json --ignore-scripts > "$RUNNER_TEMP/pack.json"
+          node test/cli/pack.mjs "$RUNNER_TEMP/pack.json"
+      - name: install, update, not a repo and serve through npm exec from the packed .tgz
+        run: |
+          npm pack --ignore-scripts --pack-destination "$RUNNER_TEMP"
+          tgz="$RUNNER_TEMP/eleven-kit-$(node -p "require('./package.json').version").tgz"
+          mkdir -p "$RUNNER_TEMP/npx"
+          bash test/cli/npx.sh "$tgz" "$RUNNER_TEMP/npx"
+
+  old-node:
+    name: old Node is refused
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0 (no cache, on purpose)
+        with:
+          node-version: 18
+      - name: Node 18 gets one sentence, a non-zero exit and no files
+        run: |
+          set -euo pipefail
+          fail() { echo "FAIL: $*" >&2; exit 1; }
+          want="eleven needs Node 22 or later; you have $(node --version)."
+          p="$RUNNER_TEMP/old"; mkdir -p "$p"; git -C "$p" init -q
+          for args in "install $p" "update $p" "serve $p" "--help"; do
+            set +e; out="$(node bin/eleven.mjs $args 2>&1)"; rc=$?; set -e
+            echo "$args -> $rc: $out"
+            [ "$rc" -ne 0 ] || fail "$args exited 0"
+            [ "$out" = "$want" ] || fail "$args printed: $out"
+          done
+          npm pack --ignore-scripts --pack-destination "$RUNNER_TEMP"
+          tgz="$RUNNER_TEMP/eleven-kit-$(node -p "require('./package.json').version").tgz"
+          set +e; out="$(cd "$p" && npm exec --yes --package="$tgz" -- eleven install 2>&1)"; rc=$?; set -e
+          echo "npm exec -> $rc: $out"
+          [ "$rc" -ne 0 ] || fail "npm exec exited 0"
+          grep -qF "$want" <<<"$out" || fail "npm exec did not print the Node sentence"
+          [ "$(ls -A "$p")" = ".git" ] || fail "files were written: $(ls -A "$p")"

@@ -2,9 +2,9 @@ name: Installers
 
 on:
   push:
-    paths: ["install.sh", "install.ps1", ".github/workflows/installers.yml"]
+    paths: ["install.sh", "install.ps1", ".github/workflows/installers.yml", "package.json", "VERSION", "bin/**", "commands/**"]
   pull_request:
-    paths: ["install.sh", "install.ps1", ".github/workflows/installers.yml"]
+    paths: ["install.sh", "install.ps1", ".github/workflows/installers.yml", "package.json", "VERSION", "bin/**", "commands/**"]
   workflow_dispatch:
 
 permissions:
@@ -25,6 +25,9 @@ jobs:
           - { os: windows-latest, installer: sh }
           - { os: windows-latest, installer: pwsh }
           - { os: windows-latest, installer: powershell } # Windows PowerShell 5.1
+          - { os: ubuntu-latest, installer: node } # the npx CLI, bin/eleven.mjs (item 006)
+          - { os: macos-latest, installer: node }
+          - { os: windows-latest, installer: node }
     defaults:
       run:
         shell: bash
@@ -34,6 +37,11 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0 (no cache, on purpose)
+        if: matrix.installer == 'node'
+        with:
+          node-version: 22
 
       - name: Test helpers
         run: |
@@ -49,6 +57,18 @@ jobs:
             local k="$1"; shift
             case "$INSTALLER" in
               sh) bash "$k/install.sh" "$@" ;;
+              node)
+                # The CLI takes a command, not a flag: --update / -Update mean `update`, anything else `install`.
+                local cmd=install nargs=() a
+                for a in "$@"; do
+                  case "$a" in
+                    --update|-Update) cmd=update ;;
+                    -Help) nargs+=(--help) ;;
+                    -*) nargs+=("$a") ;;
+                    *) nargs+=("$(native "$a")") ;;
+                  esac
+                done
+                node "$(native "$k")/bin/eleven.mjs" "$cmd" ${nargs[@]+"${nargs[@]}"} ;;
               *)
                 local args=() a
                 for a in "$@"; do
@@ -110,8 +130,10 @@ jobs:
               echo "LOCAL EDIT" > "$p/eleven/AGENTS.md"
               if [ "$order" = before ]; then try "$flag" "$p"; else try "$p" "$flag"; fi
               [ "$rc" -eq 0 ] || fail "$flag ($order dir) exit $rc"
-              grep -q "Updating the kit" <<<"$out" || fail "$flag did not try to update the kit"
-              grep -qE "Could not update the kit|Already up to date|Updating [0-9a-f]+" <<<"$out" || fail "$flag printed no pull result"
+              if [ "$INSTALLER" != node ]; then   # the CLI refreshes to its own package version: no git pull
+                grep -q "Updating the kit" <<<"$out" || fail "$flag did not try to update the kit"
+                grep -qE "Could not update the kit|Already up to date|Updating [0-9a-f]+" <<<"$out" || fail "$flag printed no pull result"
+              fi
               [ "$(cat "$p/eleven/project.md")" = "MY PROJECT" ] || fail "$flag touched project.md"
               [ "$(cat "$p/eleven/work/001-x/brief.md")" = "MY WORK" ] || fail "$flag touched work/"
               grep -q "operating manual" "$p/eleven/AGENTS.md" || fail "$flag did not refresh AGENTS.md"

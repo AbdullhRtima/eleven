@@ -35,7 +35,17 @@ led by a CTO who runs the loop. You stay the CEO.
 
 ## Quick start
 
-Clone the kit once, then install it into any project.
+In your project folder, run (needs Node 22 or later):
+
+```bash
+npx eleven-kit@latest install
+```
+
+To install into another folder, add its path: `npx eleven-kit@latest install ~/code/my-project`.
+Always type `eleven-kit@latest` in full. A package called plain `eleven` belongs to someone else, and
+`@latest` stops npx from reusing an old copy.
+
+**Or clone the kit** once and install it with a script. This needs no Node.
 
 **macOS / Linux**
 
@@ -53,7 +63,7 @@ git clone https://github.com/AbdullhRtima/eleven.git $HOME\eleven
 
 If scripts are blocked: `powershell -ExecutionPolicy Bypass -File $HOME\eleven\install.ps1 C:\code\my-project`
 
-The installer copies the kit to `my-project/eleven/` and adds `/eleven/` to `.git/info/exclude`, your
+Either way, the kit lands in `my-project/eleven/` and `/eleven/` goes into `.git/info/exclude`, your
 local ignore list. Your `.gitignore` is untouched and nothing shows up in `git status`.
 
 **Then tell your agent to lead.** Start it in your project and say:
@@ -66,10 +76,32 @@ Then, for each piece of work:
 
 To pick up where you left off: *Read eleven/AGENTS.md and act as the CTO. Continue item 001.*
 
+**In Claude Code, slash commands save the typing.** `npx eleven-kit@latest install` adds three to
+`.claude/commands/` and hides them from git the same way. Add `--no-commands` to skip them.
+
+| Command | What it does |
+|---|---|
+| `/eleven-new <idea>` | starts a new item at step 0 |
+| `/eleven-continue [item]` | picks up an item where it stopped; with no item, the one in progress |
+| `/eleven-status` | shows each item's status, round and NEXT task; changes no file |
+
+The scripts don't add them. To use them anyway, copy `eleven/commands/eleven-*.md` to `.claude/commands/`
+and add the line `/.claude/commands/eleven-*.md` to `.git/info/exclude`.
+
 <details>
 <summary><b>Updating the kit</b></summary>
 
-One command pulls the newest kit and refreshes your project:
+With npx, run this in your project folder:
+
+```bash
+npx eleven-kit@latest update
+```
+
+It refreshes the kit to the newest release and prints the change, such as `0.1.0 → 0.2.0`. It refreshes the
+slash commands too. If you edited one, it keeps your version, tells you, and puts the new one in
+`eleven/commands/`.
+
+With a cloned kit, one command pulls the newest kit and refreshes your project:
 
 **macOS / Linux**
 
@@ -207,6 +239,8 @@ Keep the terminal open while you use it; Ctrl+C stops it. The helper only reads 
 `--port 8080` to pick another port, or pass a path to read a different project:
 `node eleven/ui/serve.mjs ../other-project`.
 
+With Node 22 or later, `npx eleven-kit@latest serve` does the same, with the same `--port` and path.
+
 ## Why it works
 
 eleven's loop comes from *GVS5H* (Gao et al., [arXiv:2608.26480](https://arxiv.org/abs/2608.26480)): one
@@ -237,13 +271,16 @@ ui/index.html     the live browser UI
 ui/serve.mjs      serves the live UI locally when the browser's folder picker doesn't work
 install.sh        install / update (macOS, Linux)
 install.ps1       install / update (Windows)
+commands/         the Claude Code slash commands: /eleven-new, /eleven-continue, /eleven-status
+VERSION           the kit's version
 ```
 
-This repo also holds `site/`, the landing page at [eleven.rtima.org](https://eleven.rtima.org).
+This repo also holds `site/`, the landing page at [eleven.rtima.org](https://eleven.rtima.org), and `bin/`,
+the command behind `npx eleven-kit@latest`.
 
 ## Roadmap
 
-Guardrail hooks, a reviewer role, slash commands and a v0.1.0 release are next.
+Guardrail hooks, a reviewer role and a v0.1.0 release are next.
 See [docs/roadmap.md](docs/roadmap.md).
 
 ## Contributing

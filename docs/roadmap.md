@@ -26,14 +26,14 @@ Ordered by value.
 | 2 | **A check per task** | QA pastes output; the agent can still say "done" | Each task names a check command; QA runs it, and its result, not the agent, decides done |
 | 3 | **A harder loop** | Round budget, no-progress stop, QA veto | Switch approach instead of polishing a stuck one; a final best attempt at the round limit; keep the last passing version; no rewrite without a reproducing command |
 | 4 | **Code reviewer** | QA tests behaviour and Security reviews risk; nobody reviews code quality | Add a `reviewer` role, or fold it into the architect |
-| 5 | **Slash commands** | You type the prompt yourself | `commands/`, installed on demand: `/eleven-new`, `/eleven-continue`, `/eleven-status` |
+| 5 | **Slash commands** | `npx eleven-kit@latest install` adds `/eleven-new`, `/eleven-continue`, `/eleven-status` to Claude Code | The same commands for Codex, Cursor and other agents |
 | 6 | **Published benchmark and cost log** | No public numbers for eleven itself | Run eleven's loop on 10 hard problems and publish every run; a per-item log of rounds and rough token cost, totalled in the UI |
 | 7 | **GitHub integration** | Ledger only, local merges | Optional: mirror tasks to issues, one PR per task, approval by PR review |
 | 8 | **Launch check** | The definition of done covers part of it | `templates/launch-check.md` (security, performance, a11y, monitoring, docs) as a step before Ship |
 | 9 | **Multi-project inbox** | One project at a time | Live UI: open several eleven folders in one "needs you" inbox |
 | 10 | **CI starters** | DevOps describes CI but ships none | `golden-paths/`: GitHub Actions plus prompts any agent can run in CI: PR review, security review, write tests, PR description, release notes |
 | 11 | **Onboarding and handover** | The CTO fills project.md | A guided first run and a checklist for adopting an existing repo |
-| 12 | **Update notice** | `install --update`, by hand | `eleven/VERSION`, and the UI shows "update available" |
+| 12 | **Update notice** | `eleven/VERSION`; `npx eleven-kit@latest update` or `install --update`, by hand | The UI shows "update available" |
 | 13 | **Post-merge check** | QA verifies before merge | An optional staging check for QA after merge |
 | 14 | **Stakeholder updates** | None | A template and a weekly CTO summary of the ledger |
 | 15 | **Glossary** | None | `eleven/glossary.md`, read by every role |
