@@ -35,7 +35,7 @@ main() {
   # A linked eleven/ (or a linked kit item in it) would make us write or delete outside the project: refuse
   # before touching anything. Only the parts below the project are checked; a linked project folder is fine.
   local item
-  for item in "" AGENTS.md README.md install.sh install.ps1 agents templates docs ui project.md; do
+  for item in "" AGENTS.md README.md install.sh install.ps1 agents templates docs ui commands VERSION project.md; do
     if [[ -L "$dest${item:+/$item}" ]]; then
       echo "Refusing to install: $dest${item:+/$item} is a link (symlink or junction). Replace it with a real folder or file." >&2
       return 1
@@ -63,7 +63,8 @@ main() {
   fi
 
   mkdir -p "$dest/work" "$dest/decisions"
-  for item in AGENTS.md README.md install.sh install.ps1 agents templates docs ui; do
+  local item
+  for item in AGENTS.md README.md install.sh install.ps1 agents templates docs ui commands VERSION; do
     if (( update )); then
       rm -rf "${dest:?}/$item"
       cp -R "$kit/$item" "$dest/"

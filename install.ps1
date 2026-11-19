@@ -70,7 +70,7 @@ function Test-Link($path) {
 
 # A linked eleven\ (or a linked kit item in it) would make us write or delete outside the project: refuse
 # before touching anything. Only the parts below the project are checked; a linked project folder is fine.
-foreach ($item in "", "AGENTS.md", "README.md", "install.sh", "install.ps1", "agents", "templates", "docs", "ui", "project.md") {
+foreach ($item in "", "AGENTS.md", "README.md", "install.sh", "install.ps1", "agents", "templates", "docs", "ui", "commands", "VERSION", "project.md") {
   $path = if ($item) { Join-Path $dest $item } else { $dest }
   if (Test-Link $path) {
     [Console]::Error.WriteLine("Refusing to install: $path is a link (symlink or junction). Replace it with a real folder or file.")
@@ -119,7 +119,7 @@ function Copy-Missing($src, $dst) {
   }
 }
 
-foreach ($item in "AGENTS.md", "README.md", "install.sh", "install.ps1", "agents", "templates", "docs", "ui") {
+foreach ($item in "AGENTS.md", "README.md", "install.sh", "install.ps1", "agents", "templates", "docs", "ui", "commands", "VERSION") {
   $src = Join-Path $kit $item
   $dst = Join-Path $dest $item
   if ($Update) {

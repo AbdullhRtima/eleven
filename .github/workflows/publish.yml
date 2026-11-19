@@ -1,0 +1,159 @@
+name: Publish
+
+# Stages eleven-kit on npm when the CEO pushes a v* tag (item 006, security report H1 H2 M1 L4 L8).
+# Two human gates: the `npm-publish` environment (the CEO approves the publish job on GitHub), then npm's staged
+# publishing (the CEO approves the staged version on npmjs.com with 2FA). No npm token anywhere: trusted publishing
+# (OIDC). The npm trusted publisher must name this file (publish.yml) and the environment (npm-publish) exactly.
+# Two jobs (L8): `verify` runs the tests and the package checks with no OIDC token. `publish` gets the environment and
+# the token, runs no repo code, packs again and stages the tarball only if its shasum is the one verify checked.
+on:
+  push:
+    tags: ["v*"]
+
+permissions: {}
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: verify the tag, the tests and the package (no OIDC token)
+    # Only this repo, only a v* tag. A fork's tag runs in the fork and stops here.
+    if: github.repository == 'AbdullhRtima/eleven' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 20
+    outputs:
+      shasum: ${{ steps.pack.outputs.shasum }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0 # full history, to check that the tag is on main
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0 (no cache, on purpose)
+        with:
+          node-version: 22
+      - name: npm 11.21.2 (the same npm as the publish job, so both packs match)
+        run: |
+          set -euo pipefail
+          npm install --global npm@11.21.2 --ignore-scripts --no-audit --no-fund
+          node -e 'const [a,b]=process.versions.node.split(".").map(Number); if (a<22||(a===22&&b<14)) { console.error(`Node ${process.version} < 22.14`); process.exit(1) }'
+          [ "$(npm --version)" = "11.21.2" ] || { echo "FAIL: npm is $(npm --version), expected 11.21.2" >&2; exit 1; }
+          node --version; npm --version
+      - name: The tag, package.json and VERSION agree, and the tag is on main
+        run: |
+          set -euo pipefail
+          fail() { echo "FAIL: $*" >&2; exit 1; }
+          tag="$GITHUB_REF_NAME"
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || fail "tag $tag is not vMAJOR.MINOR.PATCH (pre-releases need a dist-tag; not supported yet)"
+          pkg="$(node -p "require('./package.json').version")"
+          file="$(tr -d '\r\n' < VERSION)"
+          [ "v$pkg" = "$tag" ] || fail "tag $tag but package.json version is $pkg"
+          [ "$file" = "$pkg" ] || fail "VERSION is $file but package.json version is $pkg"
+          [ "$(node -p "require('./package.json').name")" = "eleven-kit" ] || fail "package name is not eleven-kit"
+          git fetch --no-tags --quiet origin main
+          git merge-base --is-ancestor "$GITHUB_SHA" FETCH_HEAD || fail "tag $tag ($GITHUB_SHA) is not on main"
+          echo "tag $tag = package.json $pkg = VERSION $file, commit $GITHUB_SHA is on main"
+      - name: CLI tests
+        run: node test/cli/run.mjs
+      - name: Pack once, check that exact tarball (H1), and hand its shasum to the publish job
+        id: pack
+        run: |
+          set -euo pipefail
+          fail() { echo "FAIL: $*" >&2; exit 1; }
+          [ -z "$(git status --porcelain --untracked-files=all --ignored)" ] || fail "the checkout is not clean: $(git status --porcelain --untracked-files=all --ignored)"
+          dist="$RUNNER_TEMP/dist"; mkdir -p "$dist"
+          npm pack --json --ignore-scripts --pack-destination "$dist" > "$RUNNER_TEMP/pack.json"
+          node test/cli/pack.mjs "$RUNNER_TEMP/pack.json"
+          name="$(node -p "require(process.argv[1])[0].filename" "$RUNNER_TEMP/pack.json")"
+          tgz="$dist/$name"
+          [ "$(ls "$dist")" = "$name" ] || fail "expected only $name in $dist, found: $(ls "$dist")"
+          # The list from the .tgz itself, not from npm's report of it.
+          diff <(tar -tzf "$tgz" | sed 's#^package/##' | LC_ALL=C sort) <(tr -d '\r' < test/cli/pack-list.txt | grep -v '^$' | LC_ALL=C sort) \
+            || fail "the tarball's files differ from test/cli/pack-list.txt"
+          [ "v$(tar -xOzf "$tgz" package/package.json | node -p "JSON.parse(require('fs').readFileSync(0,'utf8')).version")" = "$GITHUB_REF_NAME" ] \
+            || fail "the tarball's package.json version does not match the tag"
+          shasum="$(sha1sum "$tgz" | cut -d ' ' -f 1)"
+          [ "$shasum" = "$(node -p "require(process.argv[1])[0].shasum" "$RUNNER_TEMP/pack.json")" ] || fail "npm's shasum is not the tarball's sha1"
+          echo "shasum=$shasum" >> "$GITHUB_OUTPUT"
+          echo "## eleven-kit $GITHUB_REF_NAME: verified" >> "$GITHUB_STEP_SUMMARY"
+          node -p "const p=require(process.argv[1])[0]; ['file: '+p.filename, 'files: '+p.entryCount, 'shasum: '+p.shasum, 'integrity: '+p.integrity].join('\n')" "$RUNNER_TEMP/pack.json" | tee -a "$GITHUB_STEP_SUMMARY"
+
+  publish:
+    name: stage eleven-kit on npm (the tarball verify checked)
+    needs: verify
+    if: github.repository == 'AbdullhRtima/eleven' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest # GitHub-hosted: npm trusted publishing refuses self-hosted runners
+    environment: npm-publish
+    permissions:
+      contents: read
+      id-token: write # the OIDC token npm exchanges for a short-lived publish token
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    # No repo code runs in this job: no test, no .mjs. Only git, npm (with --ignore-scripts), tar and shell.
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0 # full history, to check that the tag is on main
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0 (no cache, on purpose)
+        with:
+          node-version: 22
+      - name: npm 11.21.2 (trusted publishing needs >= 11.5.1, npm stage >= 11.15.0)
+        run: |
+          set -euo pipefail
+          npm install --global npm@11.21.2 --ignore-scripts --no-audit --no-fund
+          node -e 'const [a,b]=process.versions.node.split(".").map(Number); if (a<22||(a===22&&b<14)) { console.error(`Node ${process.version} < 22.14`); process.exit(1) }'
+          [ "$(npm --version)" = "11.21.2" ] || { echo "FAIL: npm is $(npm --version), expected 11.21.2" >&2; exit 1; }
+          node --version; npm --version
+      - name: The tag, package.json and VERSION agree, and the tag is on main
+        run: |
+          set -euo pipefail
+          fail() { echo "FAIL: $*" >&2; exit 1; }
+          tag="$GITHUB_REF_NAME"
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || fail "tag $tag is not vMAJOR.MINOR.PATCH (pre-releases need a dist-tag; not supported yet)"
+          pkg="$(node -p "require('./package.json').version")"
+          file="$(tr -d '\r\n' < VERSION)"
+          [ "v$pkg" = "$tag" ] || fail "tag $tag but package.json version is $pkg"
+          [ "$file" = "$pkg" ] || fail "VERSION is $file but package.json version is $pkg"
+          [ "$(node -p "require('./package.json').name")" = "eleven-kit" ] || fail "package name is not eleven-kit"
+          git fetch --no-tags --quiet origin main
+          git merge-base --is-ancestor "$GITHUB_SHA" FETCH_HEAD || fail "tag $tag ($GITHUB_SHA) is not on main"
+          echo "tag $tag = package.json $pkg = VERSION $file, commit $GITHUB_SHA is on main"
+      - name: Pack again; it must be the very tarball verify checked (L8)
+        env:
+          VERIFIED_SHASUM: ${{ needs.verify.outputs.shasum }}
+        run: |
+          set -euo pipefail
+          fail() { echo "FAIL: $*" >&2; exit 1; }
+          [[ "$VERIFIED_SHASUM" =~ ^[0-9a-f]{40}$ ]] || fail "the verify job handed over no shasum: '$VERIFIED_SHASUM'"
+          [ -z "$(git status --porcelain --untracked-files=all --ignored)" ] || fail "the checkout is not clean: $(git status --porcelain --untracked-files=all --ignored)"
+          dist="$RUNNER_TEMP/dist"; mkdir -p "$dist"
+          npm pack --json --ignore-scripts --pack-destination "$dist" > "$RUNNER_TEMP/pack.json"
+          name="$(node -p "require(process.argv[1])[0].filename" "$RUNNER_TEMP/pack.json")"
+          tgz="$dist/$name"
+          [ "$(ls "$dist")" = "$name" ] || fail "expected only $name in $dist, found: $(ls "$dist")"
+          diff <(tar -tzf "$tgz" | sed 's#^package/##' | LC_ALL=C sort) <(tr -d '\r' < test/cli/pack-list.txt | grep -v '^$' | LC_ALL=C sort) \
+            || fail "the tarball's files differ from test/cli/pack-list.txt"
+          [ "v$(tar -xOzf "$tgz" package/package.json | node -p "JSON.parse(require('fs').readFileSync(0,'utf8')).version")" = "$GITHUB_REF_NAME" ] \
+            || fail "the tarball's package.json version does not match the tag"
+          shasum="$(sha1sum "$tgz" | cut -d ' ' -f 1)"
+          [ "$shasum" = "$VERIFIED_SHASUM" ] || fail "this tarball's shasum $shasum differs from the one verify checked ($VERIFIED_SHASUM)"
+          echo "TGZ=$tgz" >> "$GITHUB_ENV"
+          echo "## eleven-kit $GITHUB_REF_NAME: staged" >> "$GITHUB_STEP_SUMMARY"
+          node -p "const p=require(process.argv[1])[0]; ['file: '+p.filename, 'files: '+p.entryCount, 'shasum: '+p.shasum, 'integrity: '+p.integrity].join('\n')" "$RUNNER_TEMP/pack.json" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "Same shasum as the verify job. Compare it with the staged version on npmjs.com before you approve it." >> "$GITHUB_STEP_SUMMARY"
+      - name: Stage that tarball on npm, with provenance (the CEO approves it on npmjs.com with 2FA)
+        env:
+          VERIFIED_SHASUM: ${{ needs.verify.outputs.shasum }}
+        run: |
+          set -euo pipefail
+          [ "$(sha1sum "$TGZ" | cut -d ' ' -f 1)" = "$VERIFIED_SHASUM" ] || { echo "FAIL: $TGZ changed since the check" >&2; exit 1; }
+          npm stage publish "$TGZ" --provenance --access public --tag latest --ignore-scripts

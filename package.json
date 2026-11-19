@@ -1,0 +1,35 @@
+{
+  "name": "eleven-kit",
+  "version": "0.1.0",
+  "description": "Turn your coding agent into an eleven-role software team.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/AbdullhRtima/eleven.git"
+  },
+  "homepage": "https://eleven.rtima.org",
+  "bin": {
+    "eleven": "bin/eleven.mjs"
+  },
+  "files": [
+    "bin/eleven.mjs",
+    "bin/cli.mjs",
+    "AGENTS.md",
+    "install.sh",
+    "install.ps1",
+    "agents/",
+    "templates/",
+    "docs/",
+    "commands/",
+    "VERSION",
+    "ui/index.html",
+    "ui/serve.mjs"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  }
+}
