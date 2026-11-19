@@ -126,6 +126,7 @@ the brief and accept the result.
 | Guard | Rule |
 |---|---|
 | Round budget | At most **10** manage → execute rounds per item, then one final best attempt, marked unverified, and a report to you. |
+| Send back | Redo from an earlier task N; tasks before N stay done. Costs rounds like any task. |
 | No progress | The same task to the same role twice? Stop and ask you. Failed twice? Try a different approach. |
 | Last green | Work that passed its checks is never overwritten by something that doesn't pass. |
 | No repro, no rewrite | A bug claim needs a command that reproduces it before anyone rewrites working code. |
