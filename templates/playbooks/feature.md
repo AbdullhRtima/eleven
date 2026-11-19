@@ -22,4 +22,6 @@ Playbook: feature
 | 7 | Verify every acceptance criterion in `brief.md` | qa | each criterion checked with evidence in the report; all pass | | todo |
 | 8 | Push the branch, open a pull request, wait for every CI check, then show the CEO the commit review | CTO | PR open; every CI check green | | todo |
 | 9 | CEO: review the commit and accept the result | CEO | the CEO's word | | todo |
-| 10 | Ship: merge with `--ff-only`, release, remove the worktree, close the item | CTO | `main` has the commit; released; worktree gone | | todo |
+| 10 | Ship: merge with `--ff-only`, release, remove the worktree | CTO | `main` has the commit; released; worktree gone | | todo |
+| 11 | Retro: write `retro.md` from the ledger only (tasks.md, reports, notes.md) | CTO | retro.md has its five sections filled, at most 4,000 characters; no other file changed | | todo |
+| 12 | CEO: decide the proposals in retro.md | CEO | the CEO's word on each proposal, with its date; `cancelled (no proposals)` if there are none | | todo |

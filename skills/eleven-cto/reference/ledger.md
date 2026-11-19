@@ -28,12 +28,16 @@ table:
 
 ```
 | 1 | Explore | architect | notes.md has a recommendation | done (reports/01-architect.md) |
-| 2 | Build the parser | backend | tests pass | NEXT (sent back from task 3, round 5: empty input crashes; first try reports/02-backend.md) |
+| 2 | Build the parser | backend | tests pass | NEXT (sent back from task 3: empty input crashes, round 5; first try reports/02-backend.md) |
 | 3 | Verify | qa | every criterion passes | todo (sent back from task 3; first run reports/03-qa.md) |
 ```
 
 - Start the status with `NEXT` or `todo` and put the reason in brackets. `sent back, NEXT` reads as to do, and the
   item shows idle.
+- Write the reason as `sent back from task M: <reason>`, with the colon right after M, on row N only.
+- Never delete that phrase. Keep it when the row is done again (`done (sent back from task 3: empty input crashes;
+  reports/02-backend-2.md)`), when a later send-back resets the row, or when the row is sent back again (add the new
+  phrase beside the old). The retro counts one send-back per phrase.
 - Remove the old NEXT, so there is still exactly one.
 - Leave the rows before N and every report as they are. The redone task writes a new report,
   `reports/NN-<role>-2.md`, with the heading `# Report: task N, <role>`.
@@ -61,6 +65,9 @@ table:
   open forever, so mark it `cancelled (superseded: …)`.
 - `brief.md`'s `Status:` line matters only while `tasks.md` has no rows. Before then, "approved…" reads as working and
   anything else as "read the brief and approve it".
+- **Retro:** every item ends with `Retro: write retro.md` (CTO) and `CEO: decide the proposals in retro.md`. The CEO row
+  keeps the item waiting until the CEO decides; with no proposals, mark it `cancelled (no proposals)` and the item
+  reads as done.
 
 ## Update as you go
 - Edit the row the moment a task starts, finishes or changes owner. The CEO checks from a phone between meetings.

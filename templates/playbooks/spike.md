@@ -17,3 +17,5 @@ Playbook: spike
 | 3 | Research: read the code, docs and sources; write the facts into notes.md. No code | architect | every finding in notes.md names its source (a file path or a link) | | todo |
 | 4 | Options: 2–3 answers with cost, risk and a recommendation. No code | architect | notes.md has a verdict and what would change it | | todo |
 | 5 | Report to the CEO: the answer, the evidence, the recommendation and proposed follow-up items | CTO | the report exists and lists the CEO's choices under `## Open questions for the user` | | todo |
+| 6 | Retro: write `retro.md` from the ledger only (tasks.md, reports, notes.md) | CTO | retro.md has its five sections filled, at most 4,000 characters; no other file changed | | todo |
+| 7 | CEO: decide the proposals in retro.md | CEO | the CEO's word on each proposal, with its date; `cancelled (no proposals)` if there are none | | todo |

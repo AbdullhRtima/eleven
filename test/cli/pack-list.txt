@@ -39,6 +39,7 @@ templates/playbooks/release.md
 templates/playbooks/spike.md
 templates/project.md
 templates/report.md
+templates/retro.md
 templates/tasks.md
 ui/index.html
 ui/serve.mjs
