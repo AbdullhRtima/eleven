@@ -21,6 +21,34 @@ export const MUTANTS = [
     find: `const GLYPH = {`, replace: `const GLYPH = {}, GLYPH_GONE = {` },
   { id: "m7-history-keeps-item-open", what: "an item counts as done only when every row is done, so old failed or cancelled rows keep it open (010)",
     find: `["done", "cancelled"].includes(statusKind(rows[rows.length - 1].status))`, replace: `rows.every((r) => statusKind(r.status) === "done")` },
+  // 007 board (task 5)
+  { id: "m8-waiting-not-first", what: "the board puts Working before Waiting on you",
+    find: `const BOARD_COLS = [["waiting", "Waiting on you", "waiting"], ["working", "Working", "working"],`,
+    replace: `const BOARD_COLS = [["working", "Working", "working"], ["waiting", "Waiting on you", "waiting"],` },
+  { id: "m9-done-count-shown-only", what: "a column header counts only the cards shown, so Done says 3 when 5 are done",
+    find: `String(all.length)`, replace: `String(show.length)` },
+  { id: "m10-diff-ignores-state", what: "the 'since you last looked' banner ignores a change of state",
+    find: `else if (b[0] !== it.state) {`, replace: `else if (false) {` },
+  { id: "m11-filter-ignores-role", what: "the filter no longer matches the NEXT role",
+    find: `[it.num, it.title, it.nextRole, it.chip]`, replace: `[it.num, it.title, it.chip]` },
+  { id: "m12-badge-home-only", what: "the waiting badge is drawn only on the board, not on the reader or graph",
+    find: `  renderBadge();`, replace: `  if (S.view.kind === "home" && !S.graphOpen) renderBadge();` },
+  { id: "m13-got-it-forgets", what: "'Got it' only hides the banner and never saves the new baseline, so it comes back on reload",
+    find: `saveSeen();\n  renderBanner();\n  testOut();`, replace: `$("#banner").hidden = true;\n  testOut();` },
+  { id: "m14-board-rebuilt-each-poll", what: "the home is rebuilt on every refresh, so the filter box loses focus and caret",
+    find: `if (!view.querySelector(".home")) {`, replace: `if (true) {` },
+  { id: "m15-done-shows-all", what: "Done shows every done item instead of the last 3",
+    find: `const DONE_SHOWN = 3;`, replace: `const DONE_SHOWN = 99;` },
+  { id: "m16-back-leaves-app", what: "opening a card replaces the history entry, so Back leaves the board",
+    find: `push ? history.pushState(null, "", u) : history.replaceState(null, "", u)`, replace: `history.replaceState(null, "", u)` },
+  // 007 QA F1 (reports/06-qa.md): the banner baseline is per folder, not per folder name
+  { id: "m17-baseline-per-name", what: "the banner baseline is keyed by the folder's name again, so two folders named web share it",
+    find: `SEEN_PREFIX + S.source.kind + ":" + S.source.seenId`, replace: `SEEN_PREFIX + S.source.kind + ":" + S.source.name` },
+  { id: "m18-picked-folder-forgotten", what: "a picked folder is never found again in the seen list, so it gets a new id and loses its baseline",
+    find: `if (await list[j].h.isSameEntry(h)) i = j;`, replace: `if (false) i = j;` },
+  // 007 QA F2 (reports/06-qa-2.md): a refresh run whose folder was replaced while it awaited is dropped
+  { id: "m19-stale-refresh-kept", what: "a refresh run carries on after another folder was picked, so it saves and shows a folder it never scanned",
+    find: `stale = S.source !== src;   // F2`, replace: `stale = false;   // F2` },
 ];
 
 // Throws if the code a mutant targets is gone, so a refactor can't silently turn a mutant into a no-op.

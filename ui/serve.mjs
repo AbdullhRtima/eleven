@@ -7,6 +7,7 @@
 //
 // What the page can read: the same files the folder picker shows (project.md, work/**, decisions/** .md and .html),
 // never dotfiles, never anything outside the folder (symlinks are resolved and checked).
+import crypto from "node:crypto";
 import fs from "node:fs";
 import http from "node:http";
 import path from "node:path";
@@ -23,6 +24,9 @@ if (fs.existsSync(path.join(root, "eleven")) && fs.statSync(path.join(root, "ele
 if (!fs.existsSync(root)) { console.error(`No such folder: ${root}`); process.exit(2); }
 root = fs.realpathSync(root);
 const NAME = path.basename(path.dirname(root)) || path.basename(root);   // the project folder, as the picker shows it
+// Tells this folder apart from another one with the same name on the same port, for the page's banner baseline (QA F1).
+// A hash, so no path reaches the page or its storage.
+const ID = crypto.createHash("sha256").update(fs.realpathSync.native(root)).digest("hex").slice(0, 16);
 
 const keepFile = (n) => /\.(md|html?)$/i.test(n);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -69,7 +73,7 @@ function allowed(rel) {
 function page() {
   const html = fs.readFileSync(path.join(HERE, "index.html"), "utf8");
   const out = html.replace("connect-src 'none'", "connect-src 'self'")
-    .replace(/(<meta http-equiv="Content-Security-Policy"[^>]*>)/, `$1\n<meta name="eleven-local" content="${esc(NAME)}">`);
+    .replace(/(<meta http-equiv="Content-Security-Policy"[^>]*>)/, `$1\n<meta name="eleven-local" content="${esc(NAME)}">\n<meta name="eleven-local-id" content="${ID}">`);
   if (out === html || !out.includes('name="eleven-local"')) throw new Error("index.html has no Content-Security-Policy meta to adjust");
   return out;
 }
