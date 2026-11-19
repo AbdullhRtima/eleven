@@ -6,6 +6,9 @@
 ## Result
 done | partial | blocked | failed
 
+## Check
+<QA only: Task <n>: `<the row's Check>` exited <code>>
+
 ## What I did
 - <change, with file paths>
 

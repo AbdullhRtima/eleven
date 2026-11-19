@@ -13,6 +13,9 @@
 - Hosting / deploy:
 
 ## Commands
+<!-- A guide for agents, not a permission: anything in eleven/ can change away from the machine.
+     Agents run a command from here, or a task's Check, without asking only if it is exactly a line of
+     .eleven-checks at the repo root, as committed on main. Env (paths, flags) comes from your shell, not from here. -->
 | Do | Command |
 |---|---|
 | Install | |

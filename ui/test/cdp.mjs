@@ -4,11 +4,18 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-export const CHROME = process.env.CHROME || "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
+// CHROME from your shell, else the first standard install that exists (Windows, macOS, Linux), so a Check needs no env (002 report 11).
+const CHROME_PATHS = [
+  ...[process.env.PROGRAMFILES || "C:\\Program Files", process.env["PROGRAMFILES(X86)"] || "C:\\Program Files (x86)", process.env.LOCALAPPDATA]
+    .filter(Boolean).map((d) => path.join(d, "Google", "Chrome", "Application", "chrome.exe")),
+  "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+  "/usr/bin/google-chrome", "/usr/bin/google-chrome-stable", "/usr/bin/chromium", "/usr/bin/chromium-browser", "/snap/bin/chromium",
+];
+export const CHROME = process.env.CHROME || CHROME_PATHS.find((p) => fs.existsSync(p)) || "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export async function launch({ width = 1280, height = 900 } = {}) {
-  if (!fs.existsSync(CHROME)) throw new Error(`Chrome not found at ${CHROME}. Set CHROME=/path/to/chrome.`);
+  if (!fs.existsSync(CHROME)) throw new Error(`Chrome not found at ${CHROME}${process.env.CHROME ? "" : " (CHROME is unset and no standard install exists)"}. Set CHROME=/path/to/chrome.`);
   const ud = fs.mkdtempSync(path.join(os.tmpdir(), "eleven-ui-test-chrome-"));
   const sandbox = process.env.CHROME_NO_SANDBOX === "1" ? ["--no-sandbox"] : []; // CI only: runner Chrome can't create its sandbox
   const proc = spawn(CHROME, [...sandbox, "--headless=new", "--disable-gpu", "--hide-scrollbars", "--no-first-run", "--no-default-browser-check",

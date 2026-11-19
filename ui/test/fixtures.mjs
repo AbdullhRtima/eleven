@@ -80,6 +80,50 @@ document.getElementById("b").onclick = () => { document.getElementById("b").text
   "work/016-sent-back/reports/02-backend.md": f("# Report: task 2, backend\n\n## Result\ndone\n\n## Open questions for the user\n- None.\n"),
   "work/016-sent-back/reports/03-qa.md": f("# Report: task 3, qa\n\n## Result\nfailed: empty input crashes the parser\n\n## Open questions for the user\n- None.\n"),
 
+  // 020: checks decide done (item 002, notes.md "Fixture 020-checks"). A 6-column table; QA's "## Check" lines in the reports decide each dot.
+  // Row 1's Check and its QA line carry markup and quotes: they must show as text, and window.__x must never run (security M3).
+  // 08-qa.md (red for task 6) is newer on disk than 09-qa.md (green): "latest" is by table row, never by mtime.
+  "work/020-checks/brief.md": brief("Checks by exit code"),
+  "work/020-checks/tasks.md": f("Round: 6 / 10\n\n" + T([
+    ["1", "Escape the label", "frontend", "no markup runs", "`node x.mjs \"<img src=x onerror=window.__x('CK')>\"`", "done"],
+    ["2", "Build the export", "backend", "export test passes", "`npm run export-test`", "done"],
+    ["3", "Style the table", "frontend", "lint passes", "`npm run lint`", "todo"],
+    ["4", "Build the cache", "backend", "tests pass", "`npm test`", "todo"],
+    ["5", "Bundle for Windows", "devops", "the bundle builds", "`node build.mjs`", "failed: the bundle crashed"],
+    ["6", "Fix the cache", "backend", "tests pass", "`npm test`", "done"],
+    ["7", "Write the release notes", "writer", "notes checked", "`node docs/check.mjs`", "done"],
+    ["8", "Verify tasks 1 to 7", "qa", "every Check run", "", "done"],
+    ["9", "Verify the cache fix", "qa", "task 6's Check exits 0", "none", "NEXT"],
+  ], ["#", "Task", "Role", "Done condition", "Check", "Status"])),
+  "work/020-checks/reports/03-frontend.md": f("# Report: task 3, frontend\n\n## Result\ndone\n\n## Check\nTask 3: `npm run lint` exited 0\n"),
+  "work/020-checks/reports/08-qa.md": f(`# Report: task 8, qa
+
+## Task
+Verify tasks 1 to 7
+
+## Result
+partial
+
+## Check
+<QA only: Task <n>: \`<the row's Check>\` exited <code>>
+Task 1: \`CHROME=/x node x.mjs "<img src=x onerror=window.__x('CK')>"\` exited 0
+- Task 2: \`npm run export-test\` exited 1
+**Task 4:** \`npm test || true\` exited 0
+Task 5: \`node build.mjs\` exited 0
+Task 5: \`node build.mjs\` exited -1073741819
+Task 6: \`npm test\` exited with code 1
+Task 7: \`node docs/check.mjs\` exited <code>
+Task 8: \`node verify.mjs\` exited 1
+
+\`\`\`
+Task 7: \`node docs/check.mjs\` exited 0
+\`\`\`
+
+## Evidence
+Task 7: \`node docs/check.mjs\` exited 0
+`, 1),
+  "work/020-checks/reports/09-qa.md": f("# Report: task 9, qa\n\n## Result\ndone\n\n## Check\nTask 6: ``npm test`` exited 0\n", 90),
+
   // 010: Arabic text, a file name with spaces, a non-ASCII file name (B6)
   "work/010-arabic/brief.md": f("# Brief: ملاحظات الاجتماع\n\nStatus: approved\n"),
   "work/010-arabic/tasks.md": f("Round: 1 / 10\n\n" + T([["1", "Write `my notes.md` and ملف.md", "writer", "", "NEXT"]])),
