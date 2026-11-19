@@ -14,6 +14,11 @@ foreach ($a in $args) {
   $s = [string]$a
   switch -Regex ($s) {
     '^--?update$'    { $Update = $true; break }
+    '^--?h(elp)?$'   {
+      # The usage is the header comment above (lines 1-6), the same text install.sh -h prints.
+      Get-Content -LiteralPath $PSCommandPath -TotalCount 6 | ForEach-Object { Write-Host ($_ -replace '^# ?', '') }
+      exit 0
+    }
     '^-'             { [Console]::Error.WriteLine("Unknown option: $s (try -Update)"); exit 1 }
     default {
       if ($null -ne $Project) { [Console]::Error.WriteLine("Only one project directory, got: $Project and $s"); exit 1 }
@@ -51,6 +56,26 @@ $dest = Join-Path $project "eleven"
 if ((Resolve-Path -LiteralPath $kit).Path -eq $dest) {
   [Console]::Error.WriteLine("This is the kit itself. Run it against a project: .\install.ps1 C:\path\to\project")
   exit 1
+}
+
+function Test-Link($path) {
+  # True for a symbolic link or a junction, also one whose target is missing. A OneDrive placeholder is a
+  # reparse point too, but not a link.
+  try { $attr = [IO.File]::GetAttributes($path) } catch { return $false }
+  if (-not ($attr -band [IO.FileAttributes]::ReparsePoint)) { return $false }
+  $item = Get-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue
+  if ($null -eq $item) { return $true }
+  return ($item.LinkType -eq "SymbolicLink" -or $item.LinkType -eq "Junction")
+}
+
+# A linked eleven\ (or a linked kit item in it) would make us write or delete outside the project: refuse
+# before touching anything. Only the parts below the project are checked; a linked project folder is fine.
+foreach ($item in "", "AGENTS.md", "README.md", "install.sh", "install.ps1", "agents", "templates", "docs", "ui", "project.md") {
+  $path = if ($item) { Join-Path $dest $item } else { $dest }
+  if (Test-Link $path) {
+    [Console]::Error.WriteLine("Refusing to install: $path is a link (symlink or junction). Replace it with a real folder or file.")
+    exit 1
+  }
 }
 
 if ($Update) {
@@ -113,9 +138,20 @@ Invoke-Native git -C $project rev-parse --git-dir
 if ($script:nativeCode -eq 0) {
   Invoke-Native git -C $project rev-parse --path-format=absolute --git-path info/exclude
   $exclude = $script:nativeOut.Trim()
+  # Exclude patterns are read from the repo top, so a sub-folder install needs its path: /apps/web/eleven/.
+  Invoke-Native git -C $project rev-parse --show-prefix
+  $prefix = if ($script:nativeCode -eq 0) { $script:nativeOut.Trim() } else { "" }
+  $line = "/${prefix}eleven/"
   New-Item -ItemType Directory -Force (Split-Path $exclude) | Out-Null
-  if (-not (Test-Path $exclude) -or -not (Select-String -Path $exclude -Pattern '^/eleven/$' -Quiet)) {
-    Add-Content -Path $exclude -Value "/eleven/"
+  # [IO.File] writes UTF-8 with LF line ends, the same bytes as install.sh; exact, case-sensitive match.
+  if (-not (Test-Path -LiteralPath $exclude) -or -not ([IO.File]::ReadAllLines($exclude) -ccontains $line)) {
+    $text = "$line`n"
+    if (Test-Path -LiteralPath $exclude) {
+      # Start on a new line if the file doesn't end with one, or the user's last rule breaks.
+      $bytes = [IO.File]::ReadAllBytes($exclude)
+      if ($bytes.Length -gt 0 -and $bytes[-1] -ne 10) { $text = "`n$text" }
+    }
+    [IO.File]::AppendAllText($exclude, $text)
   }
   Write-Host "Hidden from git via $exclude"
 } else {

@@ -181,3 +181,205 @@ jobs:
           [ -z "$(git -C "$p" status --porcelain)" ] || fail "foreign files show up in git status"
           st="$(git -C "$KIT" status --porcelain --untracked-files=no)"
           [ -z "$st" ] || { echo "$st" | head -n 10; fail "the install changed files in the kit"; }
+
+      - name: A sub-folder install is hidden from git
+        run: |
+          source "$RUNNER_TEMP/h.sh"
+          ex() { echo "$1/.git/info/exclude"; }
+          clean() {
+            local s; s="$(git -C "$1" status --porcelain --untracked-files=all)"
+            [ -z "$s" ] || { echo "$s" | head -n 5; fail "$2: git status in the repo is not clean"; }
+          }
+          no_dup() { local d; d="$(sort "$(ex "$1")" | uniq -d)"; [ -z "$d" ] || fail "$2: duplicate exclude lines: $d"; }
+          # ps1 <args...>: install.ps1 with the arguments exactly as given (no path conversion).
+          ps1() {
+            if [ "$INSTALLER" = pwsh ]; then pwsh -NoProfile -File "$(native "$KIT")/install.ps1" "$@"
+            else powershell -NoProfile -ExecutionPolicy Bypass -File "$(native "$KIT")/install.ps1" "$@"; fi
+          }
+          if [ "$INSTALLER" = sh ]; then upd=--update; else upd=-Update; fi
+
+          p="$(new_project sub)"; mkdir -p "$p/apps/web"
+          try "$p/apps/web"; [ "$rc" -eq 0 ] || fail "install exit $rc"
+          [ -f "$p/apps/web/eleven/AGENTS.md" ] || fail "apps/web/eleven/ was not installed"
+          clean "$p" "sub-folder install"
+          try "$p/apps/web"; [ "$rc" -eq 0 ] || fail "re-install exit $rc"
+          clean "$p" "re-install"; no_dup "$p" "re-install"
+          try "$upd" "$p/apps/web"; [ "$rc" -eq 0 ] || fail "$upd exit $rc"
+          clean "$p" "$upd"; no_dup "$p" "$upd"
+          mkdir "$p/eleven"; echo "NOT OURS" > "$p/eleven/mine.txt"
+          [ "$(git -C "$p" status --porcelain)" = "?? eleven/" ] || fail "a repo-top eleven/ that is not ours is hidden too"
+
+          p="$(new_project space)"; mkdir -p "$p/my app"
+          try "$p/my app"; [ "$rc" -eq 0 ] || fail "install with a space exit $rc"
+          clean "$p" "folder name with a space"
+
+          p="$(new_project inside)"; mkdir -p "$p/apps/web"
+          set +e
+          if [ "$INSTALLER" = sh ]; then out="$(cd "$p/apps/web" && bash "$KIT/install.sh" 2>&1)"
+          else out="$(cd "$p/apps/web" && ps1 2>&1)"; fi
+          rc=$?; set -e; echo "$out"
+          [ "$rc" -eq 0 ] || fail "install from inside the sub-folder exit $rc"
+          [ -f "$p/apps/web/eleven/AGENTS.md" ] || fail "no argument did not install into the current folder"
+          clean "$p" "run from inside the sub-folder"
+
+          if [ "$INSTALLER" != sh ] && command -v cygpath >/dev/null 2>&1; then
+            p="$(new_project backslash)"; mkdir -p "$p/apps/web"
+            set +e; out="$(ps1 "$(cygpath -w "$p/apps/web")" 2>&1)"; rc=$?; set -e; echo "$out"
+            [ "$rc" -eq 0 ] || fail "install with a backslash path exit $rc"
+            clean "$p" "backslash path"
+          fi
+
+          p="$(new_project top)"
+          try "$p"; [ "$rc" -eq 0 ] || fail "repo-top install exit $rc"
+          [ "$(tail -n 1 "$(ex "$p")")" = "/eleven/" ] || fail "repo-top install did not add /eleven/"
+          [ "$(grep -cx /eleven/ "$(ex "$p")")" -eq 1 ] || fail "repo-top /eleven/ is not there exactly once"
+          clean "$p" "repo-top install"
+
+          # An install made by an older installer: the wrong /eleven/ line, nothing for apps/web.
+          p="$(new_project oldline)"; mkdir -p "$p/apps/web"
+          try "$p/apps/web"; [ "$rc" -eq 0 ] || fail "install exit $rc"
+          grep -vxF "/apps/web/eleven/" "$(ex "$p")" > "$RUNNER_TEMP/ex.tmp" || true
+          cp "$RUNNER_TEMP/ex.tmp" "$(ex "$p")"
+          printf '/eleven/\n' >> "$(ex "$p")"
+          cp "$(ex "$p")" "$RUNNER_TEMP/ex.before"
+          try "$upd" "$p/apps/web"; [ "$rc" -eq 0 ] || fail "$upd over an old install exit $rc"
+          [ "$(grep -cx /eleven/ "$(ex "$p")")" -eq 1 ] || fail "the old /eleven/ line is not there exactly once"
+          [ -z "$(grep -vxFf "$(ex "$p")" "$RUNNER_TEMP/ex.before")" ] || fail "$upd removed a line from the exclude file"
+          clean "$p" "$upd over an old sub-folder install"
+
+      - name: An exclude file without a final newline stays intact
+        run: |
+          source "$RUNNER_TEMP/h.sh"
+          ex() { echo "$1/.git/info/exclude"; }
+          clean() {
+            local s; s="$(git -C "$1" status --porcelain --untracked-files=all)"
+            [ -z "$s" ] || { echo "$s" | head -n 5; fail "$2: git status in the repo is not clean"; }
+          }
+          p="$(new_project nonewline)"
+          printf '*.log' > "$(ex "$p")"
+          try "$p"; [ "$rc" -eq 0 ] || fail "exit $rc"
+          od -c "$(ex "$p")"
+          [ "$(sed -n 1p "$(ex "$p")")" = "*.log" ] || fail "the user's last line was changed"
+          [ "$(sed -n 2p "$(ex "$p")")" = "/eleven/" ] || fail "/eleven/ is not on a line of its own"
+          echo debug > "$p/x.log"
+          clean "$p" "no final newline"
+
+          p="$(new_project newline)"
+          printf '*.log\n' >> "$(ex "$p")"
+          cp "$(ex "$p")" "$RUNNER_TEMP/ex.before"
+          n="$(wc -l < "$RUNNER_TEMP/ex.before")"
+          try "$p"; [ "$rc" -eq 0 ] || fail "exit $rc"
+          [ "$(wc -l < "$(ex "$p")")" -eq $((n + 1)) ] || fail "the exclude file did not grow by exactly one line"
+          head -n "$n" "$(ex "$p")" | cmp -s - "$RUNNER_TEMP/ex.before" || fail "the existing lines changed"
+          [ "$(tail -n 1 "$(ex "$p")")" = "/eleven/" ] || fail "the last line is not /eleven/"
+
+          p="$(new_project noexclude)"
+          rm -f "$(ex "$p")"
+          try "$p"; [ "$rc" -eq 0 ] || fail "exit $rc"
+          [ -f "$(ex "$p")" ] || fail "the exclude file was not created"
+          clean "$p" "no exclude file"
+
+      - name: -h and --help print the usage and change nothing
+        run: |
+          source "$RUNNER_TEMP/h.sh"
+          if [ "$INSTALLER" = sh ]; then flags=(-h --help); upd=--update; else flags=(-h --help -Help); upd=-Update; fi
+          e="$RUNNER_TEMP/helpdir"; rm -rf "$e"; mkdir -p "$e"
+          for f in "${flags[@]}"; do
+            set +e; out="$(cd "$e" && run "$f" 2>&1)"; rc=$?; set -e; echo "$out"
+            [ "$rc" -eq 0 ] || fail "$f exit $rc"
+            grep -qF -- "$upd" <<<"$out" || fail "$f: the usage does not name $upd"
+            grep -qF "project_dir" <<<"$out" || fail "$f: the usage does not name project_dir"
+            [ -z "$(ls -A "$e")" ] || fail "$f wrote into the current folder: $(ls -A "$e")"
+          done
+          p="$(new_project helpproject)"
+          cp "$p/.git/info/exclude" "$RUNNER_TEMP/ex.before"
+          try -h "$p"; [ "$rc" -eq 0 ] || fail "-h <project> exit $rc"
+          [ ! -e "$p/eleven" ] || fail "-h <project> installed eleven/"
+          cmp "$RUNNER_TEMP/ex.before" "$p/.git/info/exclude" || fail "-h <project> changed the exclude file"
+          set +e; run --bogus >"$RUNNER_TEMP/o" 2>"$RUNNER_TEMP/e"; rc=$?; set -e
+          cat "$RUNNER_TEMP/o" "$RUNNER_TEMP/e"
+          [ "$rc" -eq 1 ] || fail "--bogus exit $rc, expected 1"
+          grep -q "Unknown option" "$RUNNER_TEMP/e" || fail "--bogus: no Unknown option on stderr"
+
+      - name: A linked eleven/ is refused before anything is written
+        run: |
+          source "$RUNNER_TEMP/h.sh"
+          case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) win=1 ;; *) win=0 ;; esac
+          # Link kinds: symlinks everywhere, junctions too on Windows. LINK_KINDS overrides it (junction only without admin).
+          kinds="${LINK_KINDS:-}"
+          if [ -z "$kinds" ]; then if [ "$win" = 1 ]; then kinds="junction symlink"; else kinds="symlink"; fi; fi
+          # mklink <kind> <path> <target>. Git Bash's ln -s copies instead of linking, so Windows uses New-Item.
+          mklink() {
+            if [ "$win" = 0 ]; then ln -s "$3" "$2"
+            else
+              local t=SymbolicLink; [ "$1" = junction ] && t=Junction
+              powershell -NoProfile -Command "New-Item -ItemType $t -Path '$(native "$2")' -Target '$(native "$3")' | Out-Null"
+            fi
+            [ -L "$2" ] || fail "could not make a $1 at $2"
+          }
+          # A decoy outside the project: a git repo with committed agents/KEEP.txt and test/KEEP.txt.
+          new_decoy() {
+            local d="$RUNNER_TEMP/$1"; rm -rf "$d"; mkdir -p "$d/agents" "$d/test"
+            echo keep > "$d/agents/KEEP.txt"; echo keep > "$d/test/KEEP.txt"
+            git -C "$d" init -q; git -C "$d" add -A
+            git -C "$d" -c user.name=ci -c user.email=ci@example.invalid commit -qm decoy
+            echo "$d"
+          }
+          decoy_ok() {
+            local s; s="$(git -C "$1" status --porcelain --untracked-files=all)"
+            [ -z "$s" ] || { echo "$s" | head -n 5; fail "$2: the decoy changed"; }
+            s="$(cd "$1" && LC_ALL=C ls -A | tr '\n' ' ')"
+            [ "$s" = ".git agents test " ] || fail "$2: the decoy holds: $s"
+          }
+          # refuses <case> <project> <link path tail> <installer args...>
+          refuses() {
+            local what="$1" p="$2" link="$3"; shift 3
+            cp "$p/.git/info/exclude" "$RUNNER_TEMP/ex.before"
+            set +e; run "$@" >"$RUNNER_TEMP/o" 2>"$RUNNER_TEMP/e"; rc=$?; set -e
+            cat "$RUNNER_TEMP/o" "$RUNNER_TEMP/e"
+            [ "$rc" -eq 1 ] || fail "$what: exit $rc, expected a refusal (1)"
+            [ "$(grep -c . "$RUNNER_TEMP/e")" -eq 1 ] || fail "$what: stderr is not one line"
+            tr '\\' '/' < "$RUNNER_TEMP/e" | grep -qF "$link" || fail "$what: stderr does not name $link"
+            cmp "$RUNNER_TEMP/ex.before" "$p/.git/info/exclude" || fail "$what: the exclude file changed"
+          }
+          if [ "$INSTALLER" = sh ]; then upd=--update; else upd=-Update; fi
+          for kind in $kinds; do
+            for flag in plain "$upd"; do
+              tag="$kind-${flag##*-}"
+              n="l1-$tag"; p="$(new_project "$n")"; d="$(new_decoy "$n-decoy")"
+              mklink "$kind" "$p/eleven" "$d"
+              if [ "$flag" = plain ]; then refuses "$n: eleven is a $kind" "$p" "$n/eleven" "$p"
+              else refuses "$n: eleven is a $kind" "$p" "$n/eleven" "$flag" "$p"; fi
+              decoy_ok "$d" "$n"
+
+              n="l2-$tag"; p="$(new_project "$n")"; d="$(new_decoy "$n-decoy")"
+              mkdir "$p/eleven"; mklink "$kind" "$p/eleven/ui" "$d"
+              if [ "$flag" = plain ]; then refuses "$n: eleven/ui is a $kind" "$p" "$n/eleven/ui" "$p"
+              else refuses "$n: eleven/ui is a $kind" "$p" "$n/eleven/ui" "$flag" "$p"; fi
+              decoy_ok "$d" "$n"
+              [ "$(ls -A "$p/eleven")" = ui ] || fail "$n: eleven/ holds $(ls -A "$p/eleven" | tr '\n' ' ')"
+
+              items="agents templates docs"
+              [ "$kind" = junction ] || items="$items AGENTS.md README.md install.sh install.ps1 project.md"
+              for item in $items; do
+                n="l3-$tag-$item"; p="$(new_project "$n")"; d="$(new_decoy "$n-decoy")"
+                mkdir "$p/eleven"
+                case "$item" in
+                  *.*) mklink "$kind" "$p/eleven/$item" "$d/agents/KEEP.txt" ;;
+                  *) mklink "$kind" "$p/eleven/$item" "$d" ;;
+                esac
+                if [ "$flag" = plain ]; then refuses "$n: eleven/$item is a $kind" "$p" "$n/eleven/$item" "$p"
+                else refuses "$n: eleven/$item is a $kind" "$p" "$n/eleven/$item" "$flag" "$p"; fi
+                decoy_ok "$d" "$n"
+              done
+            done
+
+            # The user's own project folder reached through a link still installs.
+            p="$(new_project "l4-$kind")"; lp="$RUNNER_TEMP/l4-$kind-link"; rm -rf "$lp"
+            mklink "$kind" "$lp" "$p"
+            try "$lp"; [ "$rc" -eq 0 ] || fail "l4-$kind: install through a linked project folder exit $rc"
+            try "$upd" "$lp"; [ "$rc" -eq 0 ] || fail "l4-$kind: $upd through a linked project folder exit $rc"
+            [ -f "$p/eleven/AGENTS.md" ] || fail "l4-$kind: eleven/AGENTS.md is missing"
+            s="$(git -C "$p" status --porcelain --untracked-files=all)"
+            [ -z "$s" ] || { echo "$s" | head -n 5; fail "l4-$kind: git status is not clean"; }
+          done
