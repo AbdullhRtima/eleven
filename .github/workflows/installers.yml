@@ -119,6 +119,36 @@ jobs:
             done
           done
 
+      - name: Playbooks land on a fresh install and on update
+        run: |
+          source "$RUNNER_TEMP/h.sh"
+          # The four playbooks plus any other the kit has, so a missing kit folder fails too.
+          names="bugfix.md feature.md release.md spike.md"
+          for k in "$KIT"/templates/playbooks/*.md; do
+            case " $names " in *" ${k##*/} "*) ;; *) [ ! -f "$k" ] || names="$names ${k##*/}" ;; esac
+          done
+          # playbooks_match <project> <when>: every playbook is installed and byte-identical to the kit's.
+          playbooks_match() {
+            local f
+            for f in $names; do
+              [ -f "$KIT/templates/playbooks/$f" ] || fail "$2: the kit has no templates/playbooks/$f"
+              [ -f "$1/eleven/templates/playbooks/$f" ] || fail "$2: missing eleven/templates/playbooks/$f"
+              cmp -s "$KIT/templates/playbooks/$f" "$1/eleven/templates/playbooks/$f" || fail "$2: eleven/templates/playbooks/$f differs from the kit"
+            done
+          }
+          p="$(new_project playbooks)"
+          try "$p"; [ "$rc" -eq 0 ] || fail "install exit $rc"
+          playbooks_match "$p" "fresh install"
+          if [ "$INSTALLER" = sh ]; then flags=(--update); else flags=(--update -Update); fi
+          for flag in "${flags[@]}"; do
+            rm -rf "$p/eleven/templates/playbooks"      # an install made before playbooks existed
+            try "$flag" "$p"; [ "$rc" -eq 0 ] || fail "$flag exit $rc"
+            playbooks_match "$p" "$flag over an install without playbooks"
+            echo "LOCAL EDIT" >> "$p/eleven/templates/playbooks/bugfix.md"
+            try "$flag" "$p"; [ "$rc" -eq 0 ] || fail "$flag exit $rc"
+            playbooks_match "$p" "$flag over an edited playbook"
+          done
+
       - name: Not a git repo
         run: |
           source "$RUNNER_TEMP/h.sh"

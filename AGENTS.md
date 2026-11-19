@@ -42,6 +42,7 @@ own context; a fresh context per task is the point.
 | Tech writer | [agents/writer.md](agents/writer.md) | README, docs, changelog |
 
 Not every item needs every role. A one-line bug fix is CTO → engineer → QA.
+The CTO starts each item from a playbook in [templates/playbooks/](templates/playbooks/): bugfix, feature, spike or release.
 
 ## The ledger
 

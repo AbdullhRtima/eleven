@@ -28,4 +28,5 @@ The command prints one `PASS`/`FAIL` line per check and exits with code 1 if any
   flow (M3), it loads the UI with a fake folder picker.
 
 Check ids: `C1`–`C8` match the brief's acceptance criteria. `B1`–`B8` match the bugs in QA report 04. `M1`–`M4`, `L3` and `L6` match security
-report 08b, and `N1`/`N2` match QA report 08.
+report 08b, and `N1`/`N2` match QA report 08. `P1` checks every playbook in `templates/playbooks/` (item 003). It reads the folder, so a
+new playbook is checked without editing the suite.
