@@ -225,6 +225,15 @@ main:not(.split) #graphPane { border-left: 0; }
 .tag.q { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 45%, var(--border)); }
 .tag.status .sg { color: var(--muted); }
 .warnline { margin: 0; font-size: 12.5px; color: var(--danger); }
+/* 002 check results: dot + words everywhere (card chip, reader badge, graph badge). Pending is a hollow grey ring, never green. */
+.ck-pass { --ck: var(--ok); --ck-ink: var(--ok-ink); } .ck-fail { --ck: var(--danger); --ck-ink: var(--danger); }
+.ck-pending { --ck: var(--muted); --ck-ink: var(--muted); }
+.ckdot { display: inline-block; flex: none; box-sizing: border-box; width: 8px; height: 8px; border-radius: 50%; background: var(--ck); border: 1.5px solid var(--ck); }
+.ck-pending .ckdot { background: transparent; }
+.tag.chk { color: var(--ck-ink); border-color: color-mix(in srgb, var(--ck) 45%, var(--border)); }
+.ckb { display: inline-flex; align-items: center; gap: 5px; margin: 0 6px 2px 0; padding: 0 7px; min-height: 20px; border-radius: 10px; vertical-align: 1px;
+  border: 1px solid color-mix(in srgb, var(--ck) 45%, var(--border)); color: var(--ck-ink); font: 500 11.5px/1 var(--f-mono); white-space: nowrap; }
+.ckb.ck-mismatch, .gcheck.ck-mismatch .gck-bg { border-color: var(--danger); stroke: var(--danger); background: color-mix(in srgb, var(--danger) 12%, var(--panel)); fill: color-mix(in srgb, var(--danger) 12%, var(--panel)); font-weight: 600; }
 /* waiting badge (top bar, every view) and the "since you last looked" banner */
 .wbadge { display: inline-flex; align-items: center; gap: 7px; padding: 5px 12px; border-radius: 999px; border: 1px solid var(--warn); flex: none;
   background: var(--warn-soft); color: var(--warn); font: 600 13px/1.4 var(--f-body); white-space: nowrap; }
@@ -343,6 +352,9 @@ a.ref code { color: inherit; }
 .gchevp { fill: none; stroke: var(--muted); stroke-width: 1.6px; stroke-linecap: round; stroke-linejoin: round; }
 .k-decgroup .gbox { fill: none; stroke-dasharray: 3 3; }
 .gdot { color: var(--muted); overflow: visible; pointer-events: none; }
+.gcheck { pointer-events: none; } .gcheck .gck-bg { fill: var(--panel); stroke: color-mix(in srgb, var(--ck) 45%, var(--border)); stroke-width: 1px; }
+.gcheck .gck-dot { fill: var(--ck); stroke: var(--ck); stroke-width: 1.4px; } .gcheck.ck-pending .gck-dot { fill: none; }
+.gcheck .gt.ck { font: 500 11px var(--f-mono); fill: var(--ck-ink); } .gcheck.ck-mismatch .gck-bg { stroke-width: 1.6px; } .gcheck.ck-mismatch .gt.ck { font-weight: 700; }
 .k-done .gdot { color: var(--ok); } .k-done > .gbox { stroke: color-mix(in srgb, var(--ok) 55%, var(--border)); }
 .k-working .gdot { color: var(--accent); } .k-working > .gbox { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.8px; }
 .k-waiting .gdot { color: var(--warn); } .k-waiting > .gbox { fill: var(--warn-soft); stroke: var(--warn); stroke-width: 1.8px; }
@@ -554,7 +566,7 @@ function parseTasks(text) {
     for (let j = i + 2; j < lines.length && lines[j].trim().startsWith("|"); j++) {
       const c = cells(lines[j]);
       const get = (n) => (col(n) >= 0 ? c[col(n)] ?? "" : "");
-      const r = { n: get("#"), task: get("task"), role: get("role"), status: get("status"), raw: lines[j] };
+      const r = { n: get("#"), task: get("task"), role: get("role"), status: get("status"), check: get("check"), raw: lines[j] };
       if (strip(r.task)) rows.push(r);
     }
     return rows;
@@ -618,6 +630,13 @@ function itemModel(id, files) {   // files: Map of ledger path -> { text }
       } else Object.assign(it, { state: "working", chip: `Working · ${strip(next.role) || "?"}`, sentence: next.task, md: true });
     } else if (["done", "cancelled"].includes(statusKind(rows[rows.length - 1].status))) Object.assign(it, { state: "done", chip: "Done", sentence: "All tasks done." });
     else Object.assign(it, { state: "idle", chip: "Waiting for the CTO", sentence: "No task is marked NEXT." });
+  }
+  // Checks (002): QA's recorded exit codes per row. A done row with a red or missing result is shown, never hidden.
+  const reps = rows?.length ? [...files.keys()].filter((p) => p.startsWith(`work/${id}/reports/`) && isMd(p)).map((p) => ({ path: p, text: files.get(p)?.text || "" })) : [];
+  it.checks = rows?.length ? taskChecks(rows, reps) : new Map();
+  for (const [n, c] of it.checks) {
+    if (c.mismatch) it.warn.push(`Task ${n} is marked done, but its check exited ${c.code}.`);
+    else if (c.unproven) it.warn.push(`Task ${n} is marked done, but no check result is recorded.`);
   }
   if (round && round.n >= round.max && it.state !== "done") it.warn.unshift(`Round limit reached (${round.n} of ${round.max}). The team stops here.`);
   return it;
@@ -687,6 +706,57 @@ function reportTask(path, text, ids) {
   const f = baseName(path).match(/^(\d+[a-z]?)-/i)?.[1];
   if (f && ids.has(normN(f))) return normN(f);
   return null;
+}
+// Checks (item 002, notes.md "Contracts"): a row's Check cell, QA's "## Check" lines, the result per row. Text only: nothing runs.
+function checkCmd(cell) {   // the row's command, or null for no check
+  let s = String(cell || "").trim();
+  const m = s.match(/^(`{1,2})\s?([\s\S]+?)\s?\1$/);   // one wrapping code span, single or double backticks
+  if (m && !m[2].includes(m[1])) s = m[2].trim();
+  s = s.replace(/\\\|/g, "|");
+  return !s || /^(-|—|–|none|n\/a)$/i.test(s) ? null : s;
+}
+// Same command? Collapse spaces and drop leading NAME=value words, on both sides. Nothing else: `cmd || true` is another command.
+const normCmd = (s) => String(s || "").trim().replace(/\s+/g, " ").replace(/^(?:[A-Za-z_][A-Za-z0-9_]*=(?:"[^"]*"|'[^']*'|\S*) )+/, "");
+const RE_CHECK = /^\s*(?:[-*+]\s+)?(?:\*\*)?(?:Task\s+#?\s*(\d+[a-z]?)\s*:\s*)?(?:\*\*)?\s*(?:``\s?(.+?)\s?``|`([^`]+)`)\s+exited\s+(?:with\s+code\s+)?(-?\d+)\b/i;
+function checkLines(text) {   // [{ task: id | null (the report's own task), cmd, code }] from the "## Check" section, outside fences
+  const out = [];
+  let fence = false, on = false;
+  for (const l of String(text || "").split(/\r?\n/)) {
+    if (/^\s*(```|~~~)/.test(l)) { fence = !fence; continue; }
+    if (fence) continue;
+    if (/^#{1,2}\s/.test(l)) { on = /^##\s+Check\b/i.test(l); continue; }
+    const m = on && l.match(RE_CHECK);
+    if (m) out.push({ task: m[1] ? normN(m[1]) : null, cmd: (m[2] ?? m[3]).trim(), code: +m[4] });
+  }
+  return out;
+}
+function reportRole(path, text) {   // "# Report: task 6, qa" wins, then the file name 06-qa.md
+  const h = (text || "").match(/^#\s+Report:\s*task\s+#?\s*\d+[a-z]?\s*,\s*(.+)$/im)?.[1];
+  const f = baseName(path).replace(/\.md$/i, "").match(/^\d+[a-z]?-(.+)$/i)?.[1];
+  return strip(h || f || "").toLowerCase();
+}
+// rows: parseTasks(); reports: [{ path, text }]. Map id -> { cmd, state: pass | fail | pending, code, from, ran, mismatch, unproven }.
+// Only QA reports count. Latest = the QA report with a line for the row whose own task sits lowest in the table (tie: last file name).
+function taskChecks(rows, reports) {
+  const out = new Map();
+  const ids = new Set(rows.map((r) => normN(r.n)).filter(Boolean));
+  const order = new Map(rows.map((r, i) => [normN(r.n), i]));
+  const qa = reports.filter((r) => /^qa\b/.test(reportRole(r.path, r.text)))
+    .map((r) => ({ path: r.path, own: reportTask(r.path, r.text, ids), lines: checkLines(r.text) }))
+    .sort((a, b) => (order.get(a.own) ?? -1) - (order.get(b.own) ?? -1) || a.path.localeCompare(b.path));
+  for (const r of rows) {
+    const cmd = checkCmd(r.check), n = normN(r.n);
+    if (!cmd || !n) continue;
+    const want = normCmd(cmd), done = statusKind(r.status) === "done";
+    let latest = null;
+    for (const q of qa) { const ls = q.lines.filter((l) => (l.task ?? q.own) === n); if (ls.length) latest = { q, ls }; }
+    const hit = latest ? latest.ls.filter((l) => normCmd(l.cmd) === want) : [];
+    const state = !hit.length ? "pending" : hit.every((l) => l.code === 0) ? "pass" : "fail";
+    out.set(n, { cmd, state, code: state === "pass" ? 0 : state === "fail" ? hit.find((l) => l.code !== 0).code : null,
+      from: hit.length ? latest.q.path : null, ran: latest && !hit.length ? latest.ls.map((l) => l.cmd) : [],
+      mismatch: done && state === "fail", unproven: done && state === "pending" });
+  }
+  return out;
 }
 /* @ledger-core:end */
 
@@ -1102,6 +1172,22 @@ const GLYPH = {
 };
 const STATE_GLYPH = { waiting: "waiting", working: "working", done: "done", idle: "progress", new: "todo" };   // item state → glyph
 const glyphSvg = (g, cls = "sg") => `<svg class="${cls}" viewBox="0 0 12 12" aria-hidden="true" focusable="false" data-glyph="${g}">${GLYPH[g] || ""}</svg>`;
+// Check results (002): one vocabulary on cards, graph and reader; never colour alone. Ledger text only through esc / textContent.
+function checkWords(c, max = 5) {   // max: characters of the exit code the short label keeps (the graph badge is small)
+  const code = String(c.code);
+  const short = c.state === "pass" ? "exit 0" : c.state === "fail" ? "exit " + (code.length > max ? code.slice(0, max - 1) + "…" : code) : "not run";
+  const long = (c.state === "pass" ? "Check passed (exit 0)" : c.state === "fail" ? `Check failed (exit ${code})` : "Check not run yet") +
+    (c.from ? `, as QA recorded in ${baseName(c.from)}` : "") +
+    (c.mismatch ? ". Marked done, but the check failed" : c.unproven ? ". Marked done, but no check result is recorded" : "") +
+    `. Command: ${c.cmd}` + (c.ran.length ? `. QA's latest report ran another command: ${c.ran.join("; ")}` : "");
+  return { short: short + (c.mismatch ? " !" : ""), long };
+}
+// Card chip (002, task 7b): never green over a red task. Any recorded red → failed (the red rows), all 0 → passed (every recorded row), none → null.
+function cardCheck(it) {
+  const rec = [...(it.checks || [])].filter(([, c]) => c.state !== "pending");
+  const red = rec.filter(([, c]) => c.state === "fail");
+  return !rec.length ? null : red.length ? { state: "fail", rows: red } : { state: "pass", rows: rec };
+}
 const DIA_SVG = `<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M7 2 12 7 7 12 2 7Z" fill="currentColor"/></svg>`;
 function fileIcon(p) {
   const t = fileType(p);
@@ -1248,6 +1334,9 @@ function cardHtml(it, plainText) {   // plainText: the Markdown failed to render
   if (col === "todo") tags.push(`<span class="tag status">${glyphSvg(STATE_GLYPH[it.state])}${esc(it.chip)}</span>`);
   if (it.round) tags.push(`<span class="tag round${near ? " near" : ""}">Round ${it.round.n} of ${it.round.max}</span>`);
   if (it.state === "waiting" && it.questionsMd) tags.push(`<span class="tag q">${it.questionsCount ? `${it.questionsCount} question${it.questionsCount === 1 ? "" : "s"}` : "Open questions"}</span>`);
+  const cc = col === "done" ? null : cardCheck(it);   // 002: dot + words; the title names each counted task
+  if (cc) tags.push(`<span class="tag chk ck-${cc.state}" title="${esc(cc.rows.map(([id, c]) => `Task ${id}: ${checkWords(c).long}`).join("\n"))}"><span class="ckdot" aria-hidden="true"></span>${
+    cc.state === "pass" ? "check passed" : `${cc.rows.length} check${cc.rows.length === 1 ? "" : "s"} failed`}</span>`);
   const sentence = col === "done" ? "" : `<div class="sent" dir="auto">${plainText ? esc(it.sentence) : it.md ? plainInline(it.sentence) : esc(it.sentence)}</div>`;
   return `<button class="c-open" ${target ? `data-card="${esc(target)}"` : `data-carddir="work/${esc(it.id)}"`} aria-label="${esc(`${it.num} ${it.title}, ${it.chip}. Open`)}"></button>
     <div class="c-title" dir="auto" title="${esc(it.title)}"><span class="id mono">${esc(it.num)}</span>${esc(it.title)}</div>${sentence}
@@ -1506,8 +1595,33 @@ function enhanceHtml(html, from) {
     }
     if (frag) { frag.append(s.slice(last)); n.replaceWith(frag); }
   }
+  checkCells(root, from);
   const div = document.createElement("div"); div.appendChild(root);
   return div.innerHTML;
+}
+// 002: in an item's tasks.md, the task table's Check cells get the row's check badge. Built as DOM nodes: the command stays text (security M3).
+const checksOf = (path) => S.model?.byId.get(path.match(/^work\/([^/]+)\/tasks\.md$/)?.[1])?.checks || null;
+const checkSig = (path) => { const c = checksOf(path); return c?.size ? "#" + [...c].map(([n, x]) => n + ":" + checkWords(x).long).join("|") : ""; };
+function checkCells(root, from) {
+  const checks = checksOf(from);
+  if (!checks?.size) return;
+  for (const t of root.querySelectorAll("table")) {   // the first task table, as parseTasks reads it
+    const head = [...t.querySelectorAll("thead th")].map((h) => strip(h.textContent).toLowerCase());
+    if (!head.includes("task") || !head.includes("status")) continue;
+    const ci = head.indexOf("check"), ni = head.indexOf("#");
+    if (ci < 0 || ni < 0) return;
+    for (const tr of t.querySelectorAll("tbody tr")) {
+      const td = tr.children[ci], c = checks.get(normN(tr.children[ni]?.textContent || ""));
+      if (!td || !c) continue;
+      const w = checkWords(c, 99), b = document.createElement("span"), d = document.createElement("span");
+      b.className = `ckb ck-${c.state}${c.mismatch ? " ck-mismatch" : ""}`;
+      b.setAttribute("role", "img"); b.setAttribute("aria-label", w.long); b.title = w.long;
+      d.className = "ckdot"; d.setAttribute("aria-hidden", "true");
+      b.append(d, w.short);
+      td.prepend(b);
+    }
+    return;
+  }
 }
 
 function crumbsHtml(path) {
@@ -1544,7 +1658,7 @@ function renderReader(changed, removed) {
       <div class="state"><h2>This file was removed.</h2><p>It's no longer in the folder.</p><button class="btn sm" data-crumb="home">Back to home</button></div>`;
     return;
   }
-  const key = path + "@" + f.mtime;
+  const key = path + "@" + f.mtime + checkSig(path);   // tasks.md also repaints when a report changes its check badges
   if (isHtml(path)) return renderHtmlView(path, f, key);
   if (S.readerKey === key) { // same file, unchanged: just refresh crumbs (titles may change) and time
     const c = $(".crumbs", view); if (c && changed.size) c.innerHTML = crumbsHtml(path);
@@ -1707,7 +1821,7 @@ function workModel() {
       for (const m of r.raw.matchAll(RE_DEC)) add(decisionNode(m[1], S.files));
       for (const rp of reps) for (const m of (S.files.get(rp).text || "").matchAll(RE_DEC)) add(decisionNode(m[1], S.files));
       outs.forEach((p) => { if (!producers.has(p)) producers.set(p, []); producers.get(p).push(key); });
-      return { key, n: strip(r.n) || String(i + 1), role: strip(r.role), text: plain(r.task), status: strip(r.status), kind: taskKind(r), report: reps[0] || null, outs };
+      return { key, n: strip(r.n) || String(i + 1), role: strip(r.role), text: plain(r.task), status: strip(r.status), kind: taskKind(r), report: reps[0] || null, outs, check: it.checks?.get(n) || null };
     });
     const files = [...S.files.keys()].filter((p) => p.startsWith(pre) && !producers.has(p))
       .sort((a, b) => { const ra = CORE.indexOf(a.slice(pre.length)), rb = CORE.indexOf(b.slice(pre.length)); return (ra < 0 ? 9 : ra) - (rb < 0 ? 9 : rb) || a.localeCompare(b); });
@@ -1869,10 +1983,20 @@ function drawNode(n, gn) {
     const t = n.t;
     const word = KIND_LABEL[t.kind] || t.kind;
     tip.textContent = `#${t.n} · ${t.role}\n${t.text}\nStatus: ${word}${t.status && t.status.toLowerCase() !== word.toLowerCase() ? ` (${t.status})` : ""}\n${t.report ? "Opens " + t.report : "Opens tasks.md"}`;
-    g.setAttribute("aria-label", `Task ${t.n}, ${t.role}: ${t.text}. Status: ${word}`);
+    const ck = t.check && checkWords(t.check);
+    if (ck) tip.textContent += "\n" + ck.long;
+    g.setAttribute("aria-label", `Task ${t.n}, ${t.role}: ${t.text}. ${ck ? ck.long + ". " : ""}Status: ${word}`);
     const gl = el("svg", { class: "gdot", x: 7, y: 8, width: 12, height: 12, viewBox: "0 0 12 12", "aria-hidden": "true", "data-glyph": t.kind }, g);
     gl.innerHTML = GLYPH[t.kind] || "";
-    text(g, 23, 18, `#${t.n} · ${t.role}`, "b s");
+    let bw = 0;
+    if (ck) {   // 002: the check badge, top right: dot + "exit 0" / "exit 1" / "not run" (+ "!" when marked done but red)
+      bw = Math.round(23 + ck.short.length * 6.7);
+      const cg = el("g", { class: `gcheck ck-${t.check.state}${t.check.mismatch ? " ck-mismatch" : ""}`, transform: `translate(${n.w - bw - 6},5)`, "aria-hidden": "true" }, g);
+      el("rect", { x: 0, y: 0, width: bw, height: 17, rx: 8.5, class: "gck-bg" }, cg);
+      el("circle", { cx: 9.5, cy: 8.5, r: 3.4, class: "gck-dot" }, cg);
+      text(cg, 17, 12.5, ck.short, "ck");
+    }
+    text(g, 23, 18, bw ? cut(`#${t.n} · ${t.role}`, chars(bw + 35)) : `#${t.n} · ${t.role}`, "b s");
     text(g, 12, 33, cut(t.text, Math.min(40, chars(22))), "s tt");
   } else {
     tip.textContent = n.path + (n.faint ? " (no task mentions it)" : "");
@@ -1910,7 +2034,7 @@ function renderGraph() {
   if (!W) return;
   for (const it of S.model.items) if (!G.seen.has(it.id)) { G.seen.add(it.id); if (it.state === "done") G.collapsed.add(it.id); }
   const L = layoutGraph(W);
-  const key = JSON.stringify([L.nodes.map((n) => [n.key, n.x, n.y, n.w, n.label, n.it?.state, n.it?.title, n.t && [n.t.text, n.t.kind, n.t.role], n.chips?.length]), L.edges.length]);
+  const key = JSON.stringify([L.nodes.map((n) => [n.key, n.x, n.y, n.w, n.label, n.it?.state, n.it?.title, n.t && [n.t.text, n.t.kind, n.t.role, n.t.check && checkWords(n.t.check).long], n.chips?.length]), L.edges.length]);
   const sizeKey = (L.td ? "td" : "ltr") + ":" + W + "x" + $(".gwrap").clientHeight;
   $(".gwrap").classList.toggle("td", L.td);
   G.mode = L.td ? "td" : "ltr"; G.L = L;
@@ -2119,7 +2243,8 @@ function testOut() {
   if (!el) { el = document.createElement("script"); el.type = "application/json"; el.id = "__eleven_test_out"; document.body.appendChild(el); }
   const wm = workModel();
   el.textContent = JSON.stringify({
-    items: S.model.items.map((i) => ({ id: i.id, state: i.state, chip: i.chip, sentence: i.sentence, round: i.round, warn: i.warn, questions: i.questionsCount, questionsShown: i.state === "waiting" && !!i.questionsMd })),
+    items: S.model.items.map((i) => ({ id: i.id, state: i.state, chip: i.chip, sentence: i.sentence, round: i.round, warn: i.warn, questions: i.questionsCount, questionsShown: i.state === "waiting" && !!i.questionsMd,
+      checks: [...i.checks].map(([n, c]) => `#${n} ${c.state}${c.state === "fail" ? " " + c.code : ""}${c.mismatch ? " mismatch" : ""}${c.unproven ? " unproven" : ""}`) })),
     board: { cols: Object.fromEntries(Object.entries(boardColumns(S.model.items)).map(([k, l]) => [k, l.map((i) => i.id)])), filter: S.filter,
       shown: Object.fromEntries(BOARD_COLS.map(([k]) => [k, $$(`#col-${k} .card`).map((c) => c.dataset.item)])),
       badge: $("#waitBtn").hidden ? 0 : +$("#waitBtn .n").textContent, banner: S.bannerLines || [] },

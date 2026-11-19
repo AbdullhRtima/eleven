@@ -147,11 +147,12 @@ try {
     "014-open-failed": ["idle", "Waiting for the CTO", "No task is marked NEXT."],
     "015-cancelled-last": ["done", "Done", "All tasks done."],
     "016-sent-back": ["working", "Working · backend", "Build the parser"],
+    "020-checks": ["working", "Working · qa", "Verify the cache fix"],
   };
   for (const [id, w] of Object.entries(want)) check("C1", `status of ${id}: ${w[0]} · ${w[1]}`, eq(st[id], w), st[id]);
   check("C1", "two NEXT rows warn", (o.items.find((i) => i.id === "009-two-next")?.warn || []).some((w) => /2 tasks are marked NEXT/.test(w)));
   check("C1", "016 sent back to task 2: one NEXT, no warning", eq(o.items.find((i) => i.id === "016-sent-back")?.warn, []), o.items.find((i) => i.id === "016-sent-back")?.warn);
-  check("C1", "only the 16 items are listed", eq(o.items.map((i) => i.id), Object.keys(want)), o.items.map((i) => i.id));
+  check("C1", "only the 17 items are listed", eq(o.items.map((i) => i.id), Object.keys(want)), o.items.map((i) => i.id));
 
   const files = await b.ev(`[...S.files.keys()]`);
   const hidden = ["AGENTS.md", "README.md", "agents/cto.md", "templates/brief.md", "docs/guide.md", "ui/index.html", ".hidden/x.md", "work/001-done/.secret.md"];
@@ -195,8 +196,8 @@ try {
     const c=document.querySelector('.card[data-item="012-svg"]');return {cards:document.querySelectorAll('.card').length,pill:document.querySelector('#pill .txt').textContent,
     lost:!!document.querySelector('.lostbar'),svgs:document.querySelectorAll('#board .card :is(svg,math,rect):not(.sg, .sg *)').length,
     headOnTop:top?.id==='homeH',sent:c?.querySelector('.sent').textContent.trim()}})()`);
-  check("M4", "an <svg><a> + overlay <rect> in a NEXT task: Home keeps all 16 cards, 'Live', no 'Lost access', nothing painted over it",
-    m4h.cards === 16 && m4h.pill === "Live" && !m4h.lost && m4h.svgs === 0 && m4h.headOnTop && /^Fix\s+x?\s*the\s+thing$/.test(m4h.sent), m4h);
+  check("M4", "an <svg><a> + overlay <rect> in a NEXT task: Home keeps all 17 cards, 'Live', no 'Lost access', nothing painted over it",
+    m4h.cards === 17 && m4h.pill === "Live" && !m4h.lost && m4h.svgs === 0 && m4h.headOnTop && /^Fix\s+x?\s*the\s+thing$/.test(m4h.sent), m4h);
 
   // ------------------------------------------------------------ M1: page CSP (option B: mockups keep their JS)
   const metaM = ui.match(/<meta http-equiv="Content-Security-Policy" content="([^"]+)">/);
@@ -238,7 +239,7 @@ try {
     }
     const headBad = looks.heads.filter((h) => { const [g, ink] = HEAD_LOOK[h.col.slice(4)] || []; return h.glyph !== T[g] || h.ink !== T[ink]; });
     check("N1", `${theme}: every card sits in its state's column, says its state in its label, and its tree dot shows it by class and colour; the 4 column heads differ (waiting amber, working vermilion, to do grey, done green)`,
-      looks.cards.length === 16 && bad.length === 0 && headBad.length === 0 && looks.heads.length === 4 && new Set(looks.heads.map((h) => h.glyph)).size === 4,
+      looks.cards.length === 17 && bad.length === 0 && headBad.length === 0 && looks.heads.length === 4 && new Set(looks.heads.map((h) => h.glyph)).size === 4,
       { bad, headBad, n: looks.cards.length });
   }
 
@@ -261,11 +262,11 @@ try {
   const BOARD = `[...document.querySelectorAll('#board > .bcol')].map((s)=>{const r=s.getBoundingClientRect();return {id:s.id,head:s.querySelector('.bhead').textContent.replace(/\\s+/g,' ').trim(),
     cards:[...s.querySelectorAll('.card')].map((c)=>c.dataset.item),top:Math.round(r.top),left:Math.round(r.left),w:Math.round(r.width),vis:r.width>0&&r.height>0}})`;
   const a1 = await b.ev(BOARD);
-  const COLS_WANT = { "col-waiting": ["003-waiting", "004-prose-q", "005-none-q", "006-gate", "011-attack"], "col-working": ["002-working", "007-planning", "009-two-next", "010-arabic", "012-svg", "016-sent-back"],
+  const COLS_WANT = { "col-waiting": ["003-waiting", "004-prose-q", "005-none-q", "006-gate", "011-attack"], "col-working": ["002-working", "007-planning", "009-two-next", "010-arabic", "012-svg", "016-sent-back", "020-checks"],
     "col-todo": ["008-idle", "014-open-failed"], "col-done": ["015-cancelled-last", "013-closed-history", "001-done"] };
   const N_ITEMS = Object.keys(want).length;   // every sample item (C1's list, which C1 pins to the model): each one is a card
   check("A1", "board: columns Waiting on you / Working / To do / Done, each header with the right count, each item in its state's column (Done newest first)",
-    eq(a1.map((c) => c.head), ["Waiting on you 5", "Working 6", "To do 2", "Done 3"]) && eq(Object.fromEntries(a1.map((c) => [c.id, c.cards])), COLS_WANT), a1);
+    eq(a1.map((c) => c.head), ["Waiting on you 5", "Working 7", "To do 2", "Done 3"]) && eq(Object.fromEntries(a1.map((c) => [c.id, c.cards])), COLS_WANT), a1);
   check("A1", "1280 px: the 4 columns stand side by side", a1.every((c) => c.top === a1[0].top) && a1.every((c, i) => !i || c.left > a1[i - 1].left + 100), a1.map((c) => [c.top, c.left, c.w]));
   check("A2", "Waiting on you is the first column; it holds the draft-brief gate (006) and the item whose NEXT task is the user's question (003)",
     a1[0].id === "col-waiting" && ["006-gate", "003-waiting"].every((id) => a1[0].cards.includes(id)) && (await out()).board.cols.waiting[0] === "003-waiting", a1[0]);
@@ -334,7 +335,7 @@ try {
   }
   const a9heads = await b.ev(`[...document.querySelectorAll('#board .bhead .cnt')].map((c)=>c.textContent)`);
   check("A9", `typing part of a number, a title (any case) or a NEXT role leaves only the matching cards and says 'Showing n of ${N_ITEMS} items'; headers say 'n of m'`,
-    Object.values(a9).every((r) => r.pass) && eq(a9heads, ["0 of 5", "1 of 6", "0 of 2", "0 of 3"]), { a9, a9heads });
+    Object.values(a9).every((r) => r.pass) && eq(a9heads, ["0 of 5", "1 of 7", "0 of 2", "0 of 3"]), { a9, a9heads });
   await b.click("#filterClr"); await sleep(150);
   const a9clr = await b.ev(`[document.getElementById('filterIn').value,document.querySelectorAll('#board .card').length,document.getElementById('fstat').hidden,document.activeElement?.id]`);
   await typeFilter("zzz-none");
@@ -465,7 +466,7 @@ try {
     eq(a10.cols.map((c) => c.id), ["col-waiting", "col-working", "col-todo", "col-done"]) && a10.cols.every((c, i) => c.vis && c.left === a10.cols[0].left && (!i || c.top > a10.cols[i - 1].top)) &&
     a10.cardsShown === N_ITEMS && a10.clip.length === 0, a10);
   check("A10", "390 px: a jump strip of 4 count chips (≥ 44 px tall) scrolls to its column; the badge is a 44 px '5' in the top bar",
-    a10.jumpShown && eq(a10.jump, [["Waiting on you 5", true], ["Working 6", true], ["To do 2", true], ["Done 3", true]]) && a10j && eq(a10.badge, [44, "5", true]), { a10, jt, jd });
+    a10.jumpShown && eq(a10.jump, [["Waiting on you 5", true], ["Working 7", true], ["To do 2", true], ["Done 3", true]]) && a10j && eq(a10.badge, [44, "5", true]), { a10, jt, jd });
   await b.viewport(1280, 900);
 
   // A12: read-only. No control can write to the ledger; the only browser storage is this device's settings and the banner baseline.
@@ -620,7 +621,7 @@ try {
     const wrongKind = Object.entries(fixed).filter(([key, k]) => !gl.tasks.some((t) => t.key === key && t.cls.endsWith(" k-" + k)));
     const dots = ["waiting", "working", "todo"].map((k) => gl.tasks.find((t) => t.cls.endsWith(" k-" + k))?.dot);
     check("N1", `${theme}: every task and item node in the graph shows its status by class, label and colour; waiting, working and to-do differ`,
-      gl.tasks.length >= 10 && gl.items.length === 16 && bad.length === 0 && wrongKind.length === 0 && new Set(dots).size === 3 && !dots.includes(undefined), { bad, wrongKind, dots, n: [gl.tasks.length, gl.items.length] });
+      gl.tasks.length >= 10 && gl.items.length === 17 && bad.length === 0 && wrongKind.length === 0 && new Set(dots).size === 3 && !dots.includes(undefined), { bad, wrongKind, dots, n: [gl.tasks.length, gl.items.length] });
   }
 
   // ------------------------------------------------------------ S1 (003 B1): status is never colour only. Every status draws its own glyph,
@@ -739,7 +740,7 @@ try {
   const m4e = await b.ev(`(()=>{const c=document.querySelector('.card[data-item="002-working"]');return {col:c?.closest('.bcol')?.id,role:c?.querySelector('.tag.role')?.textContent.trim(),warn:c?.querySelector('.warnline')?.textContent,
     sent:c?.querySelector('.sent').textContent,pill:document.querySelector('#pill .txt').textContent,lost:!!document.querySelector('.lostbar'),cards:document.querySelectorAll('.card').length}})()`);
   check("M4", "a render error in one card: that card shows its status (Working column, 'frontend') + a plain-text warning; the pill stays 'Live', no 'Lost access'",
-    boom >= 0 && m4e.col === "col-working" && m4e.role === "frontend" && /Couldn't show this item's Markdown/.test(m4e.warn || "") && m4e.sent.includes("BOOM-MARKER") && m4e.pill === "Live" && !m4e.lost && m4e.cards === 16, m4e);
+    boom >= 0 && m4e.col === "col-working" && m4e.role === "frontend" && /Couldn't show this item's Markdown/.test(m4e.warn || "") && m4e.sent.includes("BOOM-MARKER") && m4e.pill === "Live" && !m4e.lost && m4e.cards === 17, m4e);
 
   // ------------------------------------------------------------ L3: heading ids can't clash with the UI's ids; anchors still work
   const IDS = "theme=light&file=" + encodeURIComponent("work/011-attack/ids.md");
@@ -906,11 +907,133 @@ try {
   check("F1", "snapshot: never shows a banner and never saves a baseline (it can't tell two folders named web apart)",
     eq(f1n, [["snapshot", 1, true, []], ["snapshot", 2, true, []]]), f1n);
 
+  // ------------------------------------------------------------ K1–K7 (item 002): checks decide done. QA's recorded exit code per task, shown as a dot + words
+  // on the board, the graph and the reader. Fixture 020-checks (notes.md); the rules are ledger-core's, tested here in Node and in the page.
+  const kSrc = ui.slice(ui.indexOf("/* @ledger-core:start */"), ui.indexOf("/* @ledger-core:end */"));
+  const K = new Function(kSrc + "\nreturn { parseTasks, checkCmd, normCmd, checkLines, reportRole, taskChecks };")();
+  const kCmd = ["`npm test`", "``a `b` c``", "`a` and `b`", "`a \\| b`", "", "-", "—", "none", "N/A", " `node t.mjs` "].map((c) => K.checkCmd(c));
+  const kNorm = ["CHROME=/x  node   t.mjs", 'A="x y" B=1 npm test', "npm test || true", "node t.mjs CHROME=/x", "npm  test"].map(K.normCmd);
+  const kLines = K.checkLines("# Report: task 6, qa\n\n## Result\nTask 1: `a` exited 0\n\n## Check\n<QA only: Task <n>: `<the row's Check>` exited <code>>\nTask 2: `b` exited 1\n" +
+    "- **Task 3:** ``c `d` `` exited with code 0\n`e` exited 2\nTask 4: `f` exited <code>\nTask 5: `g` not run (timeout)\n### Detail\nTask #7b: `h` exited -1073741819\n```\nTask 8: `i` exited 0\n```\n" +
+    "## Evidence\nTask 9: `j` exited 0\n");
+  const kRole = [["reports/06-qa.md", "# Report: task 6, frontend\n"], ["reports/06-qa.md", "no heading"], ["reports/07-qa-2.md", ""], ["reports/08-QA.md", "# Report: task 8, QA\n"]].map(([p, t]) => K.reportRole(p, t));
+  const kRows = K.parseTasks("| # | Task | Role | Done condition | Check | Status |\n|---|---|---|---|---|---|\n| 1 | A | backend | | `npm test` | done |\n| 2 | B | backend | | `npm test` | todo |\n" +
+    "| 3 | C | backend | | `npm test` | done |\n| 4 | Verify | qa | | | done |\n| 5 | Verify again | qa | | | NEXT |\n");
+  const kRun = (reps) => Object.fromEntries([...K.taskChecks(kRows, reps.map(([path, text]) => ({ path: "work/x/reports/" + path, text })))].map(([n, c]) => [n, c.state + (c.from ? " " + c.from.split("/").pop() : "")]));
+  const kRep = (task, lines) => `# Report: task ${task}, qa\n\n## Check\n${lines}\n`;
+  const kTc = {
+    ownTask: kRun([["01-qa.md", "# Report: task 1, qa\n\n## Check\n`npm test` exited 0\n"]]),   // no "Task N:" prefix: the report's own task (a QA row would be odd, but the rule holds)
+    tie: kRun([["04-qa-a.md", kRep(4, "Task 2: `npm test` exited 1")], ["04-qa-b.md", kRep(4, "Task 2: `npm test` exited 0")]]),
+    laterWrongCmd: kRun([["04-qa.md", kRep(4, "Task 3: `npm test` exited 0")], ["05-qa.md", kRep(5, "Task 3: `npm test -- --bail` exited 0")]]),
+    notQa: kRun([["04-qa.md", "# Report: task 4, backend\n\n## Check\nTask 1: `npm test` exited 0\n"]]),
+  };
+  const old = K.parseTasks(ledger["work/002-working/tasks.md"].text);
+  check("K2", "ledger-core: a Check cell drops one wrapping code span and unescapes \\|; blank, -, —, none and n/a mean no check",
+    eq(kCmd, ["npm test", "a `b` c", "`a` and `b`", "a | b", null, null, null, null, null, "node t.mjs"]), kCmd);
+  check("K2", "ledger-core: commands match after collapsing spaces and dropping leading NAME=value words, nothing else (`npm test || true` is another command)",
+    eq(kNorm, ["node t.mjs", "npm test", "npm test || true", "node t.mjs CHROME=/x", "npm test"]), kNorm);
+  check("K2", "ledger-core: only '## Check' lines outside fences count; the template placeholder, 'exited <code>', 'not run', ## Result and ## Evidence lines are ignored",
+    eq(kLines, [{ task: "2", cmd: "b", code: 1 }, { task: "3", cmd: "c `d`", code: 0 }, { task: null, cmd: "e", code: 2 }, { task: "7b", cmd: "h", code: -1073741819 }]), kLines);
+  check("K2", "ledger-core: a report's role comes from its '# Report: task n, role' heading, else its file name",
+    eq(kRole, ["frontend", "qa", "qa-2", "qa"]), kRole);
+  check("K2", "ledger-core: a line with no 'Task N:' counts for the report's own task; a tie goes to the last file name; a later QA report that ran another command leaves no green; a non-QA report never counts",
+    eq(kTc, { ownTask: { 1: "pass 01-qa.md", 2: "pending", 3: "pending" }, tie: { 1: "pending", 2: "pass 04-qa-b.md", 3: "pending" },
+      laterWrongCmd: { 1: "pending", 2: "pending", 3: "pending" }, notQa: { 1: "pending", 2: "pending", 3: "pending" } }), kTc);
+  check("K2", "ledger-core: an old 5-column table still parses (no Check column, so no check)", old?.length === 3 && old.every((r) => r.check === "") && K.taskChecks(old, []).size === 0, old);
+
+  await b.viewport(1280, 900);
+  await go("theme=light");
+  const ko = await out();
+  const kIt = (id) => ko.items.find((i) => i.id === id);
+  const K_WANT = ["#1 pass", "#2 fail 1 mismatch", "#3 pending", "#4 pending", "#5 fail -1073741819", "#6 pass", "#7 pending unproven"];
+  const K_WARN = ["Task 2 is marked done, but its check exited 1.", "Task 7 is marked done, but no check result is recorded."];
+  check("K1", "020: QA's exit 0 → pass (a leading CHROME=/x is ignored), exit 1 → fail, a crash code → fail, 0 and non-zero → fail; an engineer's 'exited 0' or QA's `npm test || true` stay pending; the later QA row wins even though its file is older; rows 8 and 9 have no check",
+    eq(kIt("020-checks")?.checks, K_WANT), kIt("020-checks")?.checks);
+  check("K1", "020: a done row whose check exited 1, and a done row with no result, each get a warning; a failed row with a red check (history) does not",
+    eq(kIt("020-checks")?.warn, K_WARN), kIt("020-checks")?.warn);
+  check("K1", "every item without a Check column (old 5-column tables) has no check and no new warning", ko.items.filter((i) => i.id !== "020-checks").every((i) => eq(i.checks, [])) &&
+    eq(ko.items.filter((i) => i.warn.some((w) => /check/.test(w))).map((i) => i.id), ["020-checks"]), ko.items.map((i) => [i.id, i.checks]));
+
+  // K4: the board card chip (task 7b, CTO): never green over a red task. Any recorded red → "N check(s) failed", all 0 → "check passed", none → no chip.
+  // Dot + words, never colour alone; the warnings stay warn lines. Text only, never markup.
+  const kCard = `(()=>{const tok=${TOK};const c=document.querySelector('.card[data-item="020-checks"]');const t=c?.querySelector('.tag.chk');const d=t?.querySelector('.ckdot');
+    return {card:!!c,chip:t?[t.className,t.textContent.trim(),d.getAttribute('aria-hidden'),getComputedStyle(d).backgroundColor===tok(t.classList.contains('ck-pass')?'--ok':'--danger')]:null,title:t?.getAttribute('title')??null,
+      warn:c?[...c.querySelectorAll('.warnline')].map((w)=>w.textContent):null,others:document.querySelectorAll('#board .tag.chk').length,imgs:c?c.querySelectorAll('img').length:0}})()`;
+  const k4 = await b.ev(kCard);
+  check("K4", "board: 020 has a green last row (task 6) but red tasks 2 and 5, so its chip says '2 checks failed' with a red dot (aria-hidden), never 'check passed'; its title names each red task, command and report; both warnings show; no other card has a chip",
+    eq(k4.chip, ["tag chk ck-fail", "2 checks failed", "true", true]) && k4.title === "Task 2: Check failed (exit 1), as QA recorded in 08-qa.md. Marked done, but the check failed. Command: npm run export-test\n" +
+      "Task 5: Check failed (exit -1073741819), as QA recorded in 08-qa.md. Command: node build.mjs" && eq(k4.warn, K_WARN.map((w) => "⚠ " + w)) && k4.others === 1 && k4.imgs === 0, k4);
+  const kQa = "work/020-checks/reports/08-qa.md", kRm = (from, to = "") => `f.text=f.text.replace(${JSON.stringify(from)},${JSON.stringify(to)})`;
+  const kWait = (cond) => b.waitFor(`(()=>{const c=document.querySelector('.card[data-item="020-checks"]');const t=c?.querySelector('.tag.chk');return !!c&&(${cond})})()`, 8000);
+  await setFile(kQa, kRm("Task 5: `node build.mjs` exited -1073741819\n"));   // task 5 turns green; task 2 is still red
+  const k4one = [await kWait(`t?.textContent.trim()==='1 check failed'`), await b.ev(kCard)];
+  await setFile(kQa, kRm("export-test` exited 1", "export-test` exited 0"));   // now every recorded check exited 0
+  const k4pass = [await kWait(`t?.textContent.trim()==='check passed'`), await b.ev(kCard)];
+  for (const r of ["08-qa.md", "09-qa.md"]) await setFile("work/020-checks/reports/" + r, `f.text=${JSON.stringify(`# Report: task ${r.slice(0, 2) * 1}, qa\n\n## Result\ndone\n`)}`);   // no QA result left
+  const k4none = [await kWait("!t"), await b.ev(kCard)];
+  check("K4", "board, live: one red task left → '1 check failed' (red); every recorded check exited 0 → 'check passed' (green dot, title lists tasks 1, 2, 5, 6); no recorded result → no chip",
+    k4one[0] >= 0 && eq(k4one[1].chip, ["tag chk ck-fail", "1 check failed", "true", true]) && /^Task 2: Check failed \(exit 1\)/.test(k4one[1].title) && !k4one[1].title.includes("\n") &&
+    k4pass[0] >= 0 && eq(k4pass[1].chip, ["tag chk ck-pass", "check passed", "true", true]) &&
+    eq(k4pass[1].title.split("\n").map((l) => /^Task (\d+): Check passed \(exit 0\)/.exec(l)?.[1]), ["1", "2", "5", "6"]) &&
+    k4none[0] >= 0 && k4none[1].chip === null && k4none[1].others === 0 && k4none[1].imgs === 0, { k4one, k4pass, k4none });
+
+  // K3: the graph. A badge per task with a check: dot + "exit 0" / "exit 1" / "not run", "!" when marked done but red; inside the node, clear of its header.
+  const K_BADGE = { 1: ["pass", "exit 0"], 2: ["fail ck-mismatch", "exit 1 !"], 3: ["pending", "not run"], 4: ["pending", "not run"], 5: ["fail", "exit -107…"], 6: ["pass", "exit 0"], 7: ["pending", "not run"] };
+  const kGraph = `(()=>{const tok=${TOK};const T={ok:tok('--ok'),danger:tok('--danger'),muted:tok('--muted')};
+    return {T,nodes:[...document.querySelectorAll('#gNodes .k-task[data-key^="t:020-checks:"]')].map((g)=>{const k=g.querySelector('.gcheck'),box=g.querySelector('.gbox').getBoundingClientRect(),
+      head=g.querySelector('.gt.b').getBoundingClientRect(),kb=k?.getBoundingClientRect(),dot=k?.querySelector('.gck-dot');
+      return {n:g.dataset.key.split(':')[2],cls:k?.getAttribute('class')||null,text:k?.textContent||null,hidden:k?.getAttribute('aria-hidden')||null,label:g.getAttribute('aria-label'),tip:g.querySelector('title').textContent,
+        dot:dot&&[getComputedStyle(dot).fill,getComputedStyle(dot).stroke],inside:!kb||(kb.left>=box.left&&kb.right<=box.right+0.5&&kb.top>=box.top&&kb.bottom<=box.bottom),clear:!kb||head.right<=kb.left-2}}),
+      imgs:document.querySelectorAll('#gNodes img, #gNodes foreignObject').length}})()`;
+  const kDotOk = (n, T, state) => state === "pass" ? eq(n.dot, [T.ok, T.ok]) : state.startsWith("fail") ? eq(n.dot, [T.danger, T.danger]) : n.dot?.[0] === "none" && n.dot?.[1] === T.muted && T.muted !== T.ok;
+  for (const [theme, w, h] of [["light", 1280, 900], ["dark", 1280, 900], ["light", 390, 844], ["dark", 390, 844]]) {
+    await b.viewport(w, h, w < 760);
+    await go(`theme=${theme}&graph`);
+    const kg = await b.ev(kGraph);
+    const bad = kg.nodes.filter((n) => {
+      const want = K_BADGE[n.n];
+      if (!want) return n.cls !== null;
+      return n.cls !== `gcheck ck-${want[0]}` || n.text !== want[1] || n.hidden !== "true" || !n.inside || !n.clear || !kDotOk(n, kg.T, want[0]) ||
+        !/^(Check passed \(exit 0\)|Check failed \(exit -?\d+\)|Check not run yet)/.test(n.tip.split("\n").pop()) || !n.label.includes(n.tip.split("\n").pop()) || !/\. Status: [A-Z]/.test(n.label);
+    });
+    check("K3", `graph ${w} px ${theme}: tasks 1–7 of 020 carry a check badge (green dot 'exit 0', red 'exit 1', hollow grey 'not run', '!' when done but red), inside the node and clear of its header; the label and tooltip say it in words; QA rows have none`,
+      kg.nodes.length === 9 && bad.length === 0 && kg.imgs === 0, { bad, n: kg.nodes.length, T: kg.T });
+  }
+  await b.viewport(1280, 900);
+
+  // K5: the reader. tasks.md's Check cells get the same badge; a 5-column tasks.md gets none; a new QA report repaints it live, with the card and graph.
+  const kReader = `(()=>{const t=document.querySelector('#view .doc table');return {badges:[...t.querySelectorAll('tbody tr')].map((tr)=>{const b=tr.children[4].querySelector('.ckb');
+    return b?[tr.children[0].textContent.trim(),b.className,b.textContent,b.getAttribute('role'),b.getAttribute('aria-label')===b.title&&b.title.startsWith('Check '),tr.children[4].querySelector('code')?.textContent]:null}).filter(Boolean),
+    imgs:document.querySelectorAll('#view .doc img, #view .doc .imgoff').length}})()`;
+  await go("theme=light&graph&file=" + encodeURIComponent("work/020-checks/tasks.md"));
+  const k5 = await b.ev(kReader);
+  const CK_CMD = `node x.mjs "<img src=x onerror=window.__x('CK')>"`;
+  check("K5", "reader: in 020's tasks.md each Check cell starts with its badge (dot + words, labelled), the command stays code text, the crash code is shown in full",
+    eq(k5.badges, [["1", "ckb ck-pass", "exit 0", "img", true, CK_CMD], ["2", "ckb ck-fail ck-mismatch", "exit 1 !", "img", true, "npm run export-test"], ["3", "ckb ck-pending", "not run", "img", true, "npm run lint"],
+      ["4", "ckb ck-pending", "not run", "img", true, "npm test"], ["5", "ckb ck-fail", "exit -1073741819", "img", true, "node build.mjs"], ["6", "ckb ck-pass", "exit 0", "img", true, "npm test"],
+      ["7", "ckb ck-pending", "not run", "img", true, "node docs/check.mjs"]]) && k5.imgs === 0, k5);
+  await setFile("work/020-checks/reports/09-qa.md", "f.text=f.text.replace('exited 0','exited 3')");
+  const k5ms = await b.waitFor(`document.querySelector('#view .doc tbody tr:nth-child(6) .ckb')?.textContent==='exit 3 !'`, 8000);
+  const k5live = await b.ev(`[document.querySelector('#view .doc tbody tr:nth-child(6) .ckb')?.className,document.querySelector('#gNodes [data-key="t:020-checks:6"] .gcheck')?.textContent,S.model.byId.get('020-checks').warn]`);
+  check("K5", `live: QA's report for task 6 changes to 'exited 3', and the open reader, the graph and the item's warnings follow without a reload (${k5ms} ms)`,
+    k5ms >= 0 && eq(k5live, ["ckb ck-fail ck-mismatch", "exit 3 !", [K_WARN[0], "Task 6 is marked done, but its check exited 3.", K_WARN[1]]]), { k5ms, k5live });
+  await go("theme=light&file=" + encodeURIComponent("work/002-working/tasks.md"));
+  check("K5", "reader: a 5-column tasks.md (no Check column) gets no badge", (await b.ev(`[!!document.querySelector('#view .doc table'),document.querySelectorAll('#view .ckb').length]`)).join() === "true,0");
+
+  // K6 (security M3): command text with markup and quotes reaches the page only as text, everywhere it shows.
+  await go("theme=light&graph&file=" + encodeURIComponent("work/020-checks/tasks.md"));
+  const k6 = await b.ev(`(()=>{const has=(s)=>s.includes(${JSON.stringify(CK_CMD)});return {xss:window.__xss,imgs:document.querySelectorAll('#board img, #gNodes img, #view .doc img, .ckb img, .gcheck img').length,
+    reader:has(document.querySelector('#view .doc tbody tr .ckb').title)&&has(document.querySelector('#view .doc tbody tr code').textContent),
+    graph:has(document.querySelector('#gNodes [data-key="t:020-checks:1"]').getAttribute('aria-label'))&&has(document.querySelector('#gNodes [data-key="t:020-checks:1"] > title').textContent)}})()`);
+  check("K6", "security M3: row 1's Check and QA line hold <img src=x onerror=…> and quotes; the reader badge, code cell and graph label show them as text, no element is added, nothing runs",
+    eq(k6, { xss: null, imgs: 0, reader: true, graph: true }), k6);
+
   // ------------------------------------------------------------ 390 px
   await b.viewport(390, 844, true);
   for (const [name, hash] of [["home", "theme=light"], ["home dark", "theme=dark"], ["attack notes", "theme=light&file=" + encodeURIComponent("work/011-attack/notes.md")],
     ["svg notes", "theme=light&file=" + encodeURIComponent("work/011-attack/svg.md")], ["checkboxes", "theme=light&file=" + encodeURIComponent("work/011-attack/checks.md")],
-    ["arabic notes", "theme=light&file=" + encodeURIComponent("work/010-arabic/notes.md")], ["graph", "theme=light&graph"]]) {
+    ["arabic notes", "theme=light&file=" + encodeURIComponent("work/010-arabic/notes.md")], ["check badges", "theme=light&file=" + encodeURIComponent("work/020-checks/tasks.md")],
+    ["graph", "theme=light&graph"]]) {
     await go(hash);
     const ov = await b.ev(OVERFLOW);
     await shot("phone-" + name.replace(/\s+/g, "-"));
@@ -942,7 +1065,7 @@ try {
   // ------------------------------------------------------------ L6: a malformed #file= hash
   const l6 = await tryGo("theme=light&file=%E0%A4%A&at=%E0");
   const l6v = l6 >= 0 ? await b.ev(`[S.view.kind,document.querySelectorAll('.card').length,document.getElementById('homeH').textContent]`) : null;
-  check("L6", "#file=%E0%A4%A (malformed) is ignored: Home shows, no exception", l6 >= 0 && eq(l6v, ["home", 16, "5 items wait on you"]), { l6, l6v });
+  check("L6", "#file=%E0%A4%A (malformed) is ignored: Home shows, no exception", l6 >= 0 && eq(l6v, ["home", 17, "5 items wait on you"]), { l6, l6v });
 
   // ------------------------------------------------------------ P1 (item 003): every kit playbook in templates/playbooks/ copies unchanged into a tasks.md
   // and parses with the UI's own ledger-core: one NEXT, no warnings, `Round: 0 / 10`, a `Playbook:` line, the template's header, known roles.
@@ -954,6 +1077,8 @@ try {
   const coreSrc = ui.slice(ui.indexOf("/* @ledger-core:start */"), ui.indexOf("/* @ledger-core:end */"));
   const core = new Function(coreSrc + "\nreturn { parseTasks, statusKind, itemModel };")();
   const tmplHead = fs.readFileSync(path.join(KIT, "templates", "tasks.md"), "utf8").split(/\r?\n/).find((l) => l.trim().startsWith("|"));
+  const TMPL_COLS = ["#", "Task", "Role", "Done condition", "Check", "Status"]; // item 002: the Check column sits before Status
+  check("P1", "templates/tasks.md: the task table header is " + TMPL_COLS.join(" | "), eq(tmplHead?.split("|").slice(1, -1).map((s) => s.trim()), TMPL_COLS), tmplHead);
   const ROLES = new Set(fs.readdirSync(path.join(KIT, "agents")).filter((n) => n.endsWith(".md")).map((n) => n.slice(0, -3).toLowerCase()));
   const pbText = Object.fromEntries(pbs.map((n) => [n, fs.readFileSync(path.join(PB_DIR, n), "utf8")]));
   const pbRows = {};
@@ -995,7 +1120,7 @@ try {
       nexts:[...t.querySelectorAll('tbody td')].filter((c)=>c.textContent.trim()==="NEXT").length,
       commentShown:d.textContent.replace(/\\s+/g," ").includes(${JSON.stringify(comment.slice(-40))})}})()`);
     check("P1", `${n} in the reader: the task table with every row, one NEXT; the guidance is an HTML comment the reader hides`,
-      rd && eq(rd.head, ["#", "Task", "Role", "Done condition", "Status"]) && rd.rows === pbRows[n].length && rd.nexts === 1 && comment.length >= 40 && rd.commentShown === false,
+      rd && eq(rd.head, TMPL_COLS) && rd.rows === pbRows[n].length && rd.nexts === 1 && comment.length >= 40 && rd.commentShown === false,
       { ...rd, comment: comment.slice(-40) });
   }
 

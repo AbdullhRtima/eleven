@@ -45,6 +45,15 @@ table:
 - The send-back adds no round; each redone task costs one, and the counter never goes back. The redo starts on a
   fresh branch (`<NNN>/t-<n>-2`) from `main`.
 
+## The Check column
+- The view finds columns by their header name, so an old table without `Check` still parses.
+- A row's `Check` holds one line of `.eleven-checks` on `main`, with no `NAME=value` and no shell operators.
+  Leave it blank (or `none`) when the task has no check.
+- QA writes the result under `## Check` in its report: ``Task 5: `node ui/test/run.mjs` exited 0``. The view shows
+  that line as the row's dot: green for 0, red for any other code, grey until QA has run it. A row marked done with a
+  red result gets a warning.
+- The dot shows what QA wrote, not proof. Re-run the Check yourself before you merge.
+
 ## When an item is "waiting" and "done"
 - **Waiting:** a NEXT row whose role is the CEO, the user or "you". Only then does the view show the brief's
   `## Open questions` on the item.

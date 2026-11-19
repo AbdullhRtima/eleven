@@ -1,0 +1,6 @@
+# Commands QA may run without asking (see agents/qa.md). One exact command per line.
+# QA reads this file from main only: git show main:.eleven-checks
+# Environment (for example CHROME on Windows) comes from your own shell, never from eleven/.
+node ui/test/run.mjs
+node ui/test/run.mjs --mutants
+node test/cli/run.mjs

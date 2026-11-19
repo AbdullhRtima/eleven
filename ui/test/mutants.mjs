@@ -49,6 +49,24 @@ export const MUTANTS = [
   // 007 QA F2 (reports/06-qa-2.md): a refresh run whose folder was replaced while it awaited is dropped
   { id: "m19-stale-refresh-kept", what: "a refresh run carries on after another folder was picked, so it saves and shows a folder it never scanned",
     find: `stale = S.source !== src;   // F2`, replace: `stale = false;   // F2` },
+  // 002 checks decide done (notes.md "UI build")
+  { id: "m20-one-green-line-is-enough", what: "a check passes when any of its lines exited 0, so 'exited 0' then 'exited 1' shows green",
+    find: `hit.every((l) => l.code === 0)`, replace: `hit.some((l) => l.code === 0)` },
+  { id: "m21-command-not-compared", what: "any command QA ran counts, so `npm test || true` exited 0 turns `npm test` green",
+    find: `normCmd(l.cmd) === want`, replace: `true` },
+  { id: "m22-any-role-counts", what: "a non-QA report counts, so an engineer's own 'exited 0' turns the dot green",
+    find: `reports.filter((r) => /^qa\\b/.test(reportRole(r.path, r.text)))`, replace: `reports.filter(() => true)` },
+  { id: "m23-mismatch-hidden", what: "a task marked done whose check exited non-zero gets no warning and no '!'",
+    find: `mismatch: done && state === "fail"`, replace: `mismatch: false` },
+  { id: "m24-pending-looks-green", what: "a check not run yet is painted like a passed one",
+    find: `.ck-pending { --ck: var(--muted); --ck-ink: var(--muted); }`, replace: `.ck-pending { --ck: var(--ok); --ck-ink: var(--ok-ink); }` },
+  { id: "m25-oldest-report-wins", what: "the first QA report with a line for the task wins, so a later green re-run never replaces the red",
+    find: `if (ls.length) latest = { q, ls };`, replace: `if (ls.length && !latest) latest = { q, ls };` },
+  { id: "m26-reader-badges-stale", what: "the open tasks.md keeps its old badges when a QA report changes",
+    find: `const key = path + "@" + f.mtime + checkSig(path);`, replace: `const key = path + "@" + f.mtime;` },
+  // 002 task 7b (CTO): the card chip is never green over a red task
+  { id: "m27-card-chip-last-row-only", what: "the card chip looks only at the last recorded row, so a green last row hides an earlier red one",
+    find: `const red = rec.filter(([, c]) => c.state === "fail");`, replace: `const red = rec.slice(-1).filter(([, c]) => c.state === "fail");` },
 ];
 
 // Throws if the code a mutant targets is gone, so a refactor can't silently turn a mutant into a no-op.

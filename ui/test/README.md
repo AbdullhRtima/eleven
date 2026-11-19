@@ -9,7 +9,8 @@ node ui/test/run.mjs
 The command prints one `PASS`/`FAIL` line per check and exits with code 1 if any check fails.
 
 - **Needs:** Node 22 or newer, Google Chrome, and a network connection (the page loads marked and DOMPurify from cdnjs). There are no npm packages.
-- **Chrome:** the default path is `/Applications/Google Chrome.app/Contents/MacOS/Google Chrome`. On another system, set `CHROME=/path/to/chrome`.
+- **Chrome:** `CHROME=/path/to/chrome` from your shell, else the first standard install found (Windows Program Files or LocalAppData, macOS
+  `/Applications`, Linux `google-chrome` or `chromium` in `/usr/bin`). Set `CHROME` only if yours is elsewhere.
 - **Another build:** `UI=/path/to/index.html node ui/test/run.mjs` tests a different copy. Use it to confirm that a check fails without your fix.
 - **Screenshots:** `SHOTS=/some/dir node ui/test/run.mjs` saves the pages it visits, including the 390 px views.
 - **Mutants:** `node ui/test/run.mjs --mutants` runs the whole suite on each deliberately broken copy in `mutants.mjs` (QA's from report 08, then one per board rule)
