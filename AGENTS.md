@@ -79,7 +79,8 @@ true and still useful, and delete the rest.
 4. Execute    worker    fresh context, does that one task, rewrites notes.md,
                         writes its report, proposes next steps
 5. Verify     QA        runs the acceptance checks. A failing check overrides
-                        any "done" and sends the item back to step 3
+                        any "done" and sends the item back to step 3, where
+                        the CTO may send it back to task N (see Guards)
    → repeat 3–5
 6. Ship       CTO       QA passed + user accepts → merge, release, close the item
                                                     GATE: user accepts
@@ -88,8 +89,9 @@ true and still useful, and delete the rest.
 ### Guards
 
 - **Round budget:** at most **10** manage→execute rounds per item. At the limit, run one final task: the best complete result the ledger supports, marked **unverified** in its report. Then stop and report to the user.
-- **No progress:** if the CTO is about to give the same task to the same role again, stop and ask the user.
-- **Switch, don't polish:** if a task has failed twice, the next task must try a different approach from `notes.md`, or ask the user. Re-wording the same task doesn't count as a new approach.
+- **Send back to task N:** after a failed check (step 5) or a failed approach, only the CTO may send the item back to an earlier task N. Tasks before N stay done, and every report stays as it is. Task N becomes the one `NEXT` task, with the failure as new input, and the tasks after it go back to `todo`. The send-back adds no round of its own; each redone task costs one, and the counter never goes back. Ask the user first if it would reopen a row they approved or accepted, or the brief. Sending back to the same task twice for the same failure is no progress: stop and ask the user.
+- **No progress:** if the CTO is about to give the same task to the same role again with no new input, stop and ask the user.
+- **Switch, don't polish:** if a task has failed twice, the next task must try a different approach from `notes.md` (a send-back to the task where that approach starts), or ask the user. Re-wording the same task doesn't count as a new approach.
 - **Out of context:** if a worker runs out of room, a fresh call summarises the partial work into the worker's report and the loop continues from there.
 - **Open questions** pause the loop and go to the user. **Never guess** about product intent, money, data, security or anything you can't undo.
 - The user can interrupt at any time. Their word overrides the plan.

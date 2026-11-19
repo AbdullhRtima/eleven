@@ -22,6 +22,29 @@ The view parses only the **first** table in `tasks.md`. A second table, such as 
 is invisible. Add follow-up work as new rows in the first table (`9a`, `10`, `11`) and keep the prose sections below
 it.
 
+## Sending back
+"Send back to task N" (AGENTS.md, Guards) redoes task N and everything after it. Write it in place, in the first
+table:
+
+```
+| 1 | Explore | architect | notes.md has a recommendation | done (reports/01-architect.md) |
+| 2 | Build the parser | backend | tests pass | NEXT (sent back from task 3, round 5: empty input crashes; first try reports/02-backend.md) |
+| 3 | Verify | qa | every criterion passes | todo (sent back from task 3; first run reports/03-qa.md) |
+```
+
+- Start the status with `NEXT` or `todo` and put the reason in brackets. `sent back, NEXT` reads as to do, and the
+  item shows idle.
+- Remove the old NEXT, so there is still exactly one.
+- Leave the rows before N and every report as they are. The redone task writes a new report,
+  `reports/NN-<role>-2.md`, with the heading `# Report: task N, <role>`.
+- Don't add copies (`2b`, `3b`) and don't mark the redone rows `failed` or `cancelled`. A copy makes the table grow, a
+  `failed` row shows red while it's being redone, and a `cancelled` last row makes the item read as done.
+- A row the CEO approved or accepted goes back to `todo` too, so ask the CEO before you send back past it, or before
+  you reopen the brief.
+- Sending back to the same task twice for the same failure is no progress: stop and ask the CEO.
+- The send-back adds no round; each redone task costs one, and the counter never goes back. The redo starts on a
+  fresh branch (`<NNN>/t-<n>-2`) from `main`.
+
 ## When an item is "waiting" and "done"
 - **Waiting:** a NEXT row whose role is the CEO, the user or "you". Only then does the view show the brief's
   `## Open questions` on the item.

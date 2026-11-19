@@ -69,6 +69,17 @@ document.getElementById("b").onclick = () => { document.getElementById("b").text
   "work/015-cancelled-last/brief.md": brief("Cancelled last"),
   "work/015-cancelled-last/tasks.md": f("Round: 2 / 10\n\n" + T([["1", "Build", "frontend", "", "done"], ["2", "Extra", "qa", "", "cancelled: not needed"]])),
 
+  // 016: "send back to task N" (005 work item). Task 3 had run; the CTO sent the item back to task 2, written in place as the
+  // kit documents it (skills/eleven-cto/reference/ledger.md): row 2 is the one NEXT, later rows todo, row 1 and every report stay.
+  "work/016-sent-back/brief.md": brief("Sent back"),
+  "work/016-sent-back/tasks.md": f("Round: 5 / 10\n\n" + T([["1", "Explore", "architect", "notes.md has a recommendation", "done (reports/01-architect.md)"],
+    ["2", "Build the parser", "backend", "tests pass", "NEXT (sent back from task 3, round 5: empty input crashes; first try reports/02-backend.md)"],
+    ["3", "Verify", "qa", "every criterion passes", "todo (sent back from task 3; first run reports/03-qa.md)"],
+    ["4", "User: accept", "user", "the user's word", "todo (sent back from task 3)"]])),
+  "work/016-sent-back/reports/01-architect.md": f("# Report: task 1, architect\n\n## Result\ndone\n\n## Open questions for the user\n- None.\n"),
+  "work/016-sent-back/reports/02-backend.md": f("# Report: task 2, backend\n\n## Result\ndone\n\n## Open questions for the user\n- None.\n"),
+  "work/016-sent-back/reports/03-qa.md": f("# Report: task 3, qa\n\n## Result\nfailed: empty input crashes the parser\n\n## Open questions for the user\n- None.\n"),
+
   // 010: Arabic text, a file name with spaces, a non-ASCII file name (B6)
   "work/010-arabic/brief.md": f("# Brief: ملاحظات الاجتماع\n\nStatus: approved\n"),
   "work/010-arabic/tasks.md": f("Round: 1 / 10\n\n" + T([["1", "Write `my notes.md` and ملف.md", "writer", "", "NEXT"]])),

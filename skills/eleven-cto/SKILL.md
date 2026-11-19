@@ -10,7 +10,8 @@ taught: the small rules that keep the CEO informed, the phone view correct, and 
 
 ## The ten habits
 1. **The ledger is the CEO's screen.** Keep each task's status in the words the live view reads, and keep one NEXT row.
-   Update it as you go, not at the end. The view reads only the first table in `tasks.md`.
+   Update it as you go, not at the end. The view reads only the first table in `tasks.md`. A send-back reopens a row
+   in place; it never adds a copy.
    → [reference/ledger.md](reference/ledger.md)
 2. **Ask in the ledger, not in a dialog,** when the CEO may be away. Put questions under `## Open questions` in
    `brief.md`, and set a CEO row to NEXT. Strike each question through when it's answered, wherever the answer came
