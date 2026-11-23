@@ -213,12 +213,18 @@ jobs:
             [ -z "$s" ] || { echo "$s" | head -n 5; fail "$2: git status in the repo is not clean"; }
           }
           no_dup() { local d; d="$(sort "$(ex "$1")" | uniq -d)"; [ -z "$d" ] || fail "$2: duplicate exclude lines: $d"; }
-          # ps1 <args...>: install.ps1 with the arguments exactly as given (no path conversion).
-          ps1() {
-            if [ "$INSTALLER" = pwsh ]; then pwsh -NoProfile -File "$(native "$KIT")/install.ps1" "$@"
-            else powershell -NoProfile -ExecutionPolicy Bypass -File "$(native "$KIT")/install.ps1" "$@"; fi
+          # raw <args...>: the installer with the arguments exactly as given (no path conversion).
+          raw() {
+            case "$INSTALLER" in
+              sh) bash "$KIT/install.sh" "$@" ;;
+              node) node "$(native "$KIT")/bin/eleven.mjs" install "$@" ;;
+              pwsh) pwsh -NoProfile -File "$(native "$KIT")/install.ps1" "$@" ;;
+              *) powershell -NoProfile -ExecutionPolicy Bypass -File "$(native "$KIT")/install.ps1" "$@" ;;
+            esac
           }
           if [ "$INSTALLER" = sh ]; then upd=--update; else upd=-Update; fi
+          # The CLI also hides its Claude Code commands, on the line after /eleven/.
+          last=/eleven/; [ "$INSTALLER" = node ] && last='/.claude/commands/eleven-*.md'
 
           p="$(new_project sub)"; mkdir -p "$p/apps/web"
           try "$p/apps/web"; [ "$rc" -eq 0 ] || fail "install exit $rc"
@@ -236,24 +242,21 @@ jobs:
           clean "$p" "folder name with a space"
 
           p="$(new_project inside)"; mkdir -p "$p/apps/web"
-          set +e
-          if [ "$INSTALLER" = sh ]; then out="$(cd "$p/apps/web" && bash "$KIT/install.sh" 2>&1)"
-          else out="$(cd "$p/apps/web" && ps1 2>&1)"; fi
-          rc=$?; set -e; echo "$out"
+          set +e; out="$(cd "$p/apps/web" && raw 2>&1)"; rc=$?; set -e; echo "$out"
           [ "$rc" -eq 0 ] || fail "install from inside the sub-folder exit $rc"
           [ -f "$p/apps/web/eleven/AGENTS.md" ] || fail "no argument did not install into the current folder"
           clean "$p" "run from inside the sub-folder"
 
           if [ "$INSTALLER" != sh ] && command -v cygpath >/dev/null 2>&1; then
             p="$(new_project backslash)"; mkdir -p "$p/apps/web"
-            set +e; out="$(ps1 "$(cygpath -w "$p/apps/web")" 2>&1)"; rc=$?; set -e; echo "$out"
+            set +e; out="$(raw "$(cygpath -w "$p/apps/web")" 2>&1)"; rc=$?; set -e; echo "$out"
             [ "$rc" -eq 0 ] || fail "install with a backslash path exit $rc"
             clean "$p" "backslash path"
           fi
 
           p="$(new_project top)"
           try "$p"; [ "$rc" -eq 0 ] || fail "repo-top install exit $rc"
-          [ "$(tail -n 1 "$(ex "$p")")" = "/eleven/" ] || fail "repo-top install did not add /eleven/"
+          [ "$(tail -n 1 "$(ex "$p")")" = "$last" ] || fail "repo-top install: the last exclude line is not $last"
           [ "$(grep -cx /eleven/ "$(ex "$p")")" -eq 1 ] || fail "repo-top /eleven/ is not there exactly once"
           clean "$p" "repo-top install"
 
@@ -286,14 +289,15 @@ jobs:
           echo debug > "$p/x.log"
           clean "$p" "no final newline"
 
+          # The lines an install adds: /eleven/, and for the CLI also its Claude Code commands.
+          added='/eleven/'; [ "$INSTALLER" = node ] && added=$'/eleven/\n/.claude/commands/eleven-*.md'
           p="$(new_project newline)"
           printf '*.log\n' >> "$(ex "$p")"
           cp "$(ex "$p")" "$RUNNER_TEMP/ex.before"
           n="$(wc -l < "$RUNNER_TEMP/ex.before")"
           try "$p"; [ "$rc" -eq 0 ] || fail "exit $rc"
-          [ "$(wc -l < "$(ex "$p")")" -eq $((n + 1)) ] || fail "the exclude file did not grow by exactly one line"
           head -n "$n" "$(ex "$p")" | cmp -s - "$RUNNER_TEMP/ex.before" || fail "the existing lines changed"
-          [ "$(tail -n 1 "$(ex "$p")")" = "/eleven/" ] || fail "the last line is not /eleven/"
+          [ "$(tail -n +$((n + 1)) "$(ex "$p")")" = "$added" ] || fail "the install did not add exactly: $added"
 
           p="$(new_project noexclude)"
           rm -f "$(ex "$p")"
@@ -304,13 +308,18 @@ jobs:
       - name: -h and --help print the usage and change nothing
         run: |
           source "$RUNNER_TEMP/h.sh"
-          if [ "$INSTALLER" = sh ]; then flags=(-h --help); upd=--update; else flags=(-h --help -Help); upd=-Update; fi
+          # What the usage must name: the update switch and the project folder, in each installer's own words.
+          case "$INSTALLER" in
+            sh) flags=(-h --help); upd=--update; dirword=project_dir ;;
+            node) flags=(-h --help); upd="update  [dir]"; dirword="install [dir]" ;;
+            *) flags=(-h --help -Help); upd=-Update; dirword=project_dir ;;
+          esac
           e="$RUNNER_TEMP/helpdir"; rm -rf "$e"; mkdir -p "$e"
           for f in "${flags[@]}"; do
             set +e; out="$(cd "$e" && run "$f" 2>&1)"; rc=$?; set -e; echo "$out"
             [ "$rc" -eq 0 ] || fail "$f exit $rc"
             grep -qF -- "$upd" <<<"$out" || fail "$f: the usage does not name $upd"
-            grep -qF "project_dir" <<<"$out" || fail "$f: the usage does not name project_dir"
+            grep -qF -- "$dirword" <<<"$out" || fail "$f: the usage does not name $dirword"
             [ -z "$(ls -A "$e")" ] || fail "$f wrote into the current folder: $(ls -A "$e")"
           done
           p="$(new_project helpproject)"
