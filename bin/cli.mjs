@@ -140,7 +140,8 @@ function installOrUpdate({ cmd, dir, commands }) {
 }
 
 // Refuse a symlink or junction anywhere we would write or delete: eleven/, every path of every kit item that already
-// exists in it, eleven/ui/test, and (with commands) .claude, .claude/commands and the three command files.
+// exists in it, eleven/ui/test, eleven/project.md (as install.sh checks it), and (with commands) .claude,
+// .claude/commands and the three command files.
 function preflight(project, dest, commands) {
   const refuse = (p) => {
     throw new Stop(1, `Refusing to write through the symlink or junction at ${p}; make it a real folder or file and run again.`);
@@ -160,6 +161,7 @@ function preflight(project, dest, commands) {
   if (check(dest)) {
     for (const item of ITEMS) walk(path.join(KIT, item), path.join(dest, item));
     check(path.join(dest, "ui", "test"));
+    check(path.join(dest, "project.md"));
   }
   if (commands) {
     const claude = path.join(project, ".claude"), dir = path.join(claude, "commands");

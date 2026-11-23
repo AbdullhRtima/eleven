@@ -371,6 +371,18 @@ test("M4: a symlinked kit item, nested folder or .claude/commands is refused bef
     assert.equal(read(path.join(p, "eleven", "AGENTS.md")), "LOCAL EDIT", `${cmd} with ${at}: changed files before refusing`);
   }
 });
+test("M4: a linked eleven/project.md is refused, as install.sh and install.ps1 do", () => {
+  for (const cmd of ["install", "update"]) {
+    const p = repo("symproject"), d = decoy(), before = tree(d);
+    fs.mkdirSync(path.join(p, "eleven"));
+    link(d, path.join(p, "eleven", "project.md"));
+    const r = eleven([cmd, p]);
+    assert.equal(r.code, 1, `${cmd}: ${r.all}`);
+    assert.match(r.err, /symlink/i);
+    sameTree(tree(d), before, `${cmd}: decoy`);
+    assert.deepEqual(fs.readdirSync(path.join(p, "eleven")), ["project.md"], `${cmd} wrote into eleven/ before refusing`);
+  }
+});
 
 // ---------- serve ----------
 
