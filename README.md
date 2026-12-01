@@ -76,7 +76,7 @@ Then, for each piece of work:
 
 To pick up where you left off: *Read eleven/AGENTS.md and act as the CTO. Continue item 001.*
 
-**In Claude Code, slash commands save the typing.** `npx eleven-kit@latest install` adds three to
+**In Claude Code, slash commands save the typing.** `npx eleven-kit@latest install` adds four to
 `.claude/commands/` and hides them from git the same way. Add `--no-commands` to skip them.
 
 | Command | What it does |
@@ -84,9 +84,23 @@ To pick up where you left off: *Read eleven/AGENTS.md and act as the CTO. Contin
 | `/eleven-new <idea>` | starts a new item at step 0 |
 | `/eleven-continue [item]` | picks up an item where it stopped; with no item, the one in progress |
 | `/eleven-status` | shows each item's status, round and NEXT task; changes no file |
+| `/eleven-preview` | opens the `eleven/` folder in [Plannotator](docs/plannotator.md) (optional) so you can comment on it |
 
 The scripts don't add them. To use them anyway, copy `eleven/commands/eleven-*.md` to `.claude/commands/`
 and add the line `/.claude/commands/eleven-*.md` to `.git/info/exclude`.
+
+### Preview with Plannotator (optional)
+Plannotator opens the `eleven/` folder in your browser. You comment on any brief, plan or report, press
+**Send Feedback**, and the comments print in your terminal for your agent. It's a free third-party tool, and
+eleven works without it. Setup and use, with the commands and the privacy notes, are in
+[docs/plannotator.md](docs/plannotator.md). In short:
+
+```bash
+curl -fsSL https://plannotator.ai/install.sh | bash -s -- --minimal --version v0.29.11
+plannotator annotate eleven/
+```
+
+Tested with Plannotator v0.29.11 on macOS.
 
 <details>
 <summary><b>Updating the kit</b></summary>
@@ -295,7 +309,7 @@ ui/index.html     the live browser UI
 ui/serve.mjs      serves the live UI locally when the browser's folder picker doesn't work
 install.sh        install / update (macOS, Linux)
 install.ps1       install / update (Windows)
-commands/         the Claude Code slash commands: /eleven-new, /eleven-continue, /eleven-status
+commands/         the Claude Code slash commands: /eleven-new, /eleven-continue, /eleven-status, /eleven-preview
 VERSION           the kit's version
 ```
 

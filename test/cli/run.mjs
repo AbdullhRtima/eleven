@@ -15,7 +15,7 @@ const WIN = process.platform === "win32";
 const BIN = path.join(ROOT, "bin", "eleven.mjs");
 const PKG = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8"));
 const ITEMS = ["AGENTS.md", "README.md", "install.sh", "install.ps1", "agents", "templates", "docs", "ui", "commands", "VERSION"];
-const COMMANDS = ["eleven-continue.md", "eleven-new.md", "eleven-status.md"];
+const COMMANDS = ["eleven-continue.md", "eleven-new.md", "eleven-preview.md", "eleven-status.md"];
 const BASE = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), "eleven-test-")));
 process.on("exit", () => { if (!process.env.KEEP) fs.rmSync(BASE, { recursive: true, force: true }); });
 
@@ -486,6 +486,25 @@ test("L6: /eleven-status reads only eleven/ and can't write or delegate; /eleven
   assert.match(edit("eleven-status.md", /disallowed-tools: Write, /, "disallowed-tools: ").join("\n"), /eleven-status\.md: disallowed-tools is "Edit, NotebookEdit, Agent"/);
   assert.match(edit("eleven-status.md", /Read\(\.\/eleven\/\*\*\)/, "Read").join("\n"), /eleven-status\.md: allowed-tools is "Read"/);
   assert.match(edit("eleven-status.md", /Read\(\.\/eleven\/\*\*\)/, "Read(./eleven/**), Bash(ls:*)").join("\n"), /allowed-tools is/);
+});
+test("L7 (018): /eleven-preview grants exactly `plannotator annotate eleven/`, only when typed, and a wider grant fails", () => {
+  const text = read(path.join(ROOT, "commands", "eleven-preview.md"));
+  const f = frontmatter(text);
+  assert.equal(f["allowed-tools"], "Bash(plannotator annotate eleven/)");
+  assert.equal(f["disable-model-invocation"], "true");
+  assert.equal(f["disallowed-tools"], undefined);
+  assert.equal(f["hooks"], undefined);
+  assert.match(text, /^plannotator annotate eleven\/$/m, "the body names the one command");
+  assert.deepEqual(checkCommands(), []);
+  // A wider grant (any plannotator command, or any Bash) must fail the pack check.
+  const d = tmp("cmdl7");
+  for (const x of COMMANDS) fs.copyFileSync(path.join(ROOT, "commands", x), path.join(d, x));
+  const p = path.join(d, "eleven-preview.md");
+  for (const wide of ["Bash(plannotator:*)", "Bash(*)", "Bash(plannotator annotate eleven/:*)"]) {
+    write(p, read(p).replace("allowed-tools: Bash(plannotator annotate eleven/)", `allowed-tools: ${wide}`));
+    assert.ok(checkCommands(d).some((x) => /eleven-preview\.md: allowed-tools is/.test(x)), wide);
+    for (const x of COMMANDS) fs.copyFileSync(path.join(ROOT, "commands", x), path.join(d, x));
+  }
 });
 test("M2: bare npx eleven and eleven-cli are caught", () => {
   for (const bad of ["npx eleven install", "run `npx eleven`", "npx -y eleven", "npx eleven-kit install", "npm i eleven-cli"]) assert.equal(bareNpx(bad).length, 1, bad);

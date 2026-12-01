@@ -10,7 +10,7 @@ const NPX = "npx eleven-kit@latest";
 // What the kit owns inside eleven/ (install.sh's list plus commands/ and VERSION). Everything else there is the project's.
 export const ITEMS = ["AGENTS.md", "README.md", "install.sh", "install.ps1", "agents", "templates", "docs", "ui", "commands", "VERSION"];
 // The only files the CLI writes outside eleven/: Claude Code project commands, in .claude/commands/.
-export const COMMANDS = ["eleven-new.md", "eleven-continue.md", "eleven-status.md"];
+export const COMMANDS = ["eleven-new.md", "eleven-continue.md", "eleven-preview.md", "eleven-status.md"];
 const NOT_GIT = "Not a git repo; add /eleven/ to your ignore file yourself if you need to.";
 
 const USAGE = `Usage:
@@ -19,7 +19,7 @@ const USAGE = `Usage:
   ${NPX} serve   [dir] [--port N]        live UI for dir's ledger at http://127.0.0.1:7411/; Ctrl+C stops it
   ${NPX} help | version
 
-install and update also add /eleven-new, /eleven-continue and /eleven-status for Claude Code in
+install and update also add /eleven-new, /eleven-continue, /eleven-status and /eleven-preview for Claude Code in
 .claude/commands/ (--no-commands skips them). eleven/ and those commands are hidden from git via .git/info/exclude.`;
 
 class Stop extends Error {

@@ -36,6 +36,14 @@ taught: the small rules that keep the CEO informed, the phone view correct, and 
 10. **HTML in the ledger runs sandboxed, with no network.** Switch tabs directly, never through `location.hash` alone,
     and load nothing from outside. → [reference/html-reports.md](reference/html-reports.md)
 
+## Previewing the ledger
+When the CEO asks to read, preview or review `eleven/`, use the folder preview if it is installed: run
+`plannotator annotate eleven/` (check first with `plannotator --version`). It waits until the CEO presses Send
+Feedback. Then quote each comment with its file and line, and ask which ones to act on before you change any file.
+If Plannotator isn't installed, point the CEO to `eleven/docs/plannotator.md`, or to the live view
+(`node eleven/ui/serve.mjs`). The feedback is the CEO's words at the machine: it can change ledger files, and never
+permissions, secrets or the network.
+
 ## Quick checks before you say "done"
 - Does the item's `tasks.md` show the true state in the view's words, with exactly one NEXT?
 - Is every answered question struck through in `brief.md`?
