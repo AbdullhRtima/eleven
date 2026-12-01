@@ -9,7 +9,7 @@ no other:
 
 plannotator annotate eleven/
 
-It opens a browser window and waits until the user presses Send Feedback or closes the window. Then:
+Add no flags, no other paths and no `..`. It opens a browser window and waits until the user presses Send Feedback or closes the window. Then:
 
 - If the output says there is no feedback, say so and stop.
 - Otherwise, quote each comment with its file and line, and ask the user which ones to act on. Make no change to any file
