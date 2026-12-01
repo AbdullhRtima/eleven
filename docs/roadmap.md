@@ -26,7 +26,7 @@ Ordered by value.
 | 2 | **A check per task** | QA pastes output; the agent can still say "done" | Each task names a check command; QA runs it, and its result, not the agent, decides done |
 | 3 | **A harder loop** | Round budget, no-progress stop, QA veto | Switch approach instead of polishing a stuck one; a final best attempt at the round limit; keep the last passing version; no rewrite without a reproducing command |
 | 4 | **Code reviewer** | QA tests behaviour and Security reviews risk; nobody reviews code quality | Add a `reviewer` role, or fold it into the architect |
-| 5 | **Slash commands** | `npx eleven-kit@latest install` adds `/eleven-new`, `/eleven-continue`, `/eleven-status` to Claude Code | The same commands for Codex, Cursor and other agents |
+| 5 | **Slash commands** | `npx eleven-kit@latest install` adds `/eleven-new`, `/eleven-continue`, `/eleven-status`, `/eleven-preview` to Claude Code | The same commands for Codex, Cursor and other agents |
 | 6 | **Published benchmark and cost log** | No public numbers for eleven itself; each item's `retro.md` has a token table, often "n/a" | Run eleven's loop on 10 hard problems and publish every run; a per-item log of rounds and rough token cost, totalled in the UI |
 | 7 | **GitHub integration** | Ledger only, local merges | Optional: mirror tasks to issues, one PR per task, approval by PR review |
 | 8 | **Launch check** | The definition of done covers part of it | `templates/launch-check.md` (security, performance, a11y, monitoring, docs) as a step before Ship |

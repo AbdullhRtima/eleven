@@ -12,7 +12,7 @@ eleven() { npm exec --yes --package="$pkg" -- eleven "$@"; }
 new_project() { local d="$work/$1"; rm -rf "$d"; mkdir -p "$d"; git -C "$d" init -q; (cd "$d" && pwd); }
 only_commands() {   # the only files under .claude/ are the three commands (security review M3)
   local got; got="$(cd "$1/.claude" && find . -type f -o -type l | sort | tr '\n' ' ')"
-  [ "$got" = "./commands/eleven-continue.md ./commands/eleven-new.md ./commands/eleven-status.md " ] || fail ".claude holds: $got"
+  [ "$got" = "./commands/eleven-continue.md ./commands/eleven-new.md ./commands/eleven-preview.md ./commands/eleven-status.md " ] || fail ".claude holds: $got"
 }
 
 echo "== install (no path: the current folder)"

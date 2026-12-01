@@ -17,6 +17,7 @@ bin/cli.mjs
 bin/eleven.mjs
 commands/eleven-continue.md
 commands/eleven-new.md
+commands/eleven-preview.md
 commands/eleven-status.md
 docs/brand/banner-dark.svg
 docs/brand/banner-light.svg
@@ -24,6 +25,7 @@ docs/brand/loop-dark.svg
 docs/brand/loop-light.svg
 docs/cto.md
 docs/cto.svg
+docs/plannotator.md
 docs/roadmap.md
 docs/working-with-ai.md
 install.ps1

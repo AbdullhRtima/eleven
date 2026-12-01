@@ -47,6 +47,8 @@ export const COMMAND_FRONTMATTER = {
   "eleven-new.md": { description: ANY, "argument-hint": ANY, "disable-model-invocation": "true" },
   "eleven-continue.md": { description: ANY, "argument-hint": ANY, "disable-model-invocation": "true" },
   "eleven-status.md": { description: ANY, "allowed-tools": "Read(./eleven/**)", "disallowed-tools": "Write, Edit, NotebookEdit, Agent" },
+  // preview runs one command, exactly, and only when typed (018: the owner's narrow grant, no other shell).
+  "eleven-preview.md": { description: ANY, "allowed-tools": "Bash(plannotator annotate eleven/)", "disable-model-invocation": "true" },
 };
 const frontmatterLines = (text) => {
   const m = /^---\r?\n([\s\S]*?)\r?\n---\r?\n/.exec(text);
