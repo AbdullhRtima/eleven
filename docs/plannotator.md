@@ -87,6 +87,10 @@ plannotator inbox --open
 
 After that, an agent that has the Inbox connected can send you messages there. You answer when you can.
 
+The Inbox listens on `127.0.0.1` only, on this computer. Connecting an agent means adding a `plannotator-inbox` MCP
+entry to that agent's config (for Cursor, `~/.cursor/mcp.json`). That entry runs the local Plannotator binary with
+`inbox mcp`. Check it there, and remove it to disconnect.
+
 What we tested: the agent sent a message and a question card from Cursor, on macOS, with v0.29.11. What we did
 not test: your replies reaching the agent. Cursor doesn't wake on a reply, so the agent reads the thread when it
 next checks. We also didn't test the phone app, or Claude Code.
