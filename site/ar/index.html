@@ -217,21 +217,22 @@
   </div>
   <div class="install">
     <ol class="steps-mini" data-reveal="">
-      <li><h3>انسخ الحزمة مرة واحدة</h3><p>نسخة واحدة على جهازك تخدم كل مشاريعك.</p></li>
-      <li><h3>ثبّتها في مشروع</h3><p>يُنسخ <code>eleven/</code> إلى المشروع ويُخفى عن git. أعِد التشغيل متى شئت؛ فالخيار <code>--update</code> لا يمسّ عملك أبدًا.</p></li>
+      <li><h3>شغّل أمرًا واحدًا</h3><p>في مجلد مشروعك شغّل <code>npx eleven-kit@latest install</code> (يتطلب Node 22 أو أحدث). لا تملك Node؟ انسخ الحزمة مرة واحدة وشغّل سكربت التثبيت بدلًا من ذلك.</p></li>
+      <li><h3>يُخفي نفسه عن git</h3><p>يُنسخ <code>eleven/</code> إلى المشروع ويُخفى عن git. شغّل <code>npx eleven-kit@latest update</code> متى شئت؛ فهو لا يمسّ عملك أبدًا.</p></li>
       <li><h3>اطلب من وكيلك أن يقود</h3><p>Claude Code أو Codex أو opencode أو Cursor: أي وكيل يقرأ <code>AGENTS.md</code>.</p></li>
     </ol>
     <div data-reveal="" style="--d:.12s">
       <div class="term" dir="ltr" data-live="" id="term">
         <div class="bar">
           <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
-          <div role="tablist" aria-label="اختر نظامك">
-            <button role="tab" id="tab-unix" aria-selected="true" aria-controls="termOut" data-os="unix">macOS · Linux</button>
+          <div role="tablist" aria-label="اختر طريقة التثبيت">
+            <button role="tab" id="tab-npx" aria-selected="true" aria-controls="termOut" data-os="npx">npx</button>
+            <button role="tab" id="tab-unix" aria-selected="false" aria-controls="termOut" data-os="unix" tabindex="-1">macOS · Linux</button>
             <button role="tab" id="tab-win" aria-selected="false" aria-controls="termOut" data-os="win" tabindex="-1">Windows · PowerShell</button>
           </div>
           <button class="replay" type="button" id="replay" aria-label="أعِد التشغيل" title="أعِد التشغيل"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 2.6-6.4"></path><path d="M3 3.5v5h5"></path></svg></button>
         </div>
-        <pre id="termOut" role="tabpanel" aria-labelledby="tab-unix" tabindex="0"></pre>
+        <pre id="termOut" role="tabpanel" aria-labelledby="tab-npx" tabindex="0"></pre>
       </div>
       <div class="say">
         <p>ثم قل لـ Claude Code أو Codex أو opencode أو Cursor:</p>
@@ -309,15 +310,21 @@
   </div>
   <div class="desk" id="desk" data-live="" data-reveal="">
     <div class="tilt">
-      <figure class="win a" data-w="1"><div class="chrome" aria-hidden="true"><i></i><i></i><i></i><span>eleven.rtima.org/app</span></div><img class="lt" src="../assets/ui-graph-light.png" width="1600" height="1000" loading="lazy" alt="مخطط العمل: المشروع وبنوده، ومهام كل بند ملوّنة حسب حالتها، والتقارير وملفات التصميم والقرارات التي نتجت عنها"><img class="dk" src="../assets/ui-graph-dark.png" width="1600" height="1000" loading="lazy" alt="مخطط العمل: المشروع وبنوده، ومهام كل بند ملوّنة حسب حالتها، والتقارير وملفات التصميم والقرارات التي نتجت عنها"><span class="mk" aria-hidden="true">1</span></figure>
-      <figure class="win b" data-w="2"><div class="chrome" aria-hidden="true"><i></i><i></i><i></i><span>eleven.rtima.org/app</span></div><img class="lt" src="../assets/ui-home-light.png" width="1600" height="1000" loading="lazy" alt="الرئيسية: بطاقة لكل بند؛ البند الذي ينتظرك يأتي أولًا باللون الكهرماني، وأسئلته المفتوحة مطويّة"><img class="dk" src="../assets/ui-home-dark.png" width="1600" height="1000" loading="lazy" alt="الرئيسية: بطاقة لكل بند؛ البند الذي ينتظرك يأتي أولًا باللون الكهرماني، وأسئلته المفتوحة مطويّة"><span class="mk" aria-hidden="true">2</span></figure>
-      <figure class="win c" data-w="3"><div class="chrome" aria-hidden="true"><i></i><i></i><i></i><span>eleven.rtima.org/app</span></div><img class="lt" src="../assets/ui-reader-light.png" width="1600" height="1000" loading="lazy" alt="القارئ: شجرة الملفات، وتقرير مفتوح في الوسط، ومخطط العمل بجانبه"><img class="dk" src="../assets/ui-reader-dark.png" width="1600" height="1000" loading="lazy" alt="القارئ: شجرة الملفات، وتقرير مفتوح في الوسط، ومخطط العمل بجانبه"><span class="mk" aria-hidden="true">3</span></figure>
+      <figure class="win a" data-w="1"><div class="chrome" aria-hidden="true"><i></i><i></i><i></i><span>eleven.rtima.org/app</span></div><img class="lt" src="../assets/ui-graph-light.png" width="2880" height="1800" loading="lazy" alt="مخطط العمل: المشروع وبنوده، ومهام كل بند ملوّنة حسب حالتها، والتقارير وملفات التصميم والقرارات التي نتجت عنها"><img class="dk" src="../assets/ui-graph-dark.png" width="2880" height="1800" loading="lazy" alt="مخطط العمل: المشروع وبنوده، ومهام كل بند ملوّنة حسب حالتها، والتقارير وملفات التصميم والقرارات التي نتجت عنها"><span class="mk" aria-hidden="true">1</span></figure>
+      <figure class="win b" data-w="2"><div class="chrome" aria-hidden="true"><i></i><i></i><i></i><span>eleven.rtima.org/app</span></div><img class="lt" src="../assets/ui-home-light.png" width="2880" height="1800" loading="lazy" alt="الرئيسية: لوحة ببطاقة لكل بند في أربعة أعمدة: ينتظرك، قيد العمل، للإنجاز، منجز"><img class="dk" src="../assets/ui-home-dark.png" width="2880" height="1800" loading="lazy" alt="الرئيسية: لوحة ببطاقة لكل بند في أربعة أعمدة: ينتظرك، قيد العمل، للإنجاز، منجز"><span class="mk" aria-hidden="true">2</span></figure>
+      <figure class="win c" data-w="3"><div class="chrome" aria-hidden="true"><i></i><i></i><i></i><span>eleven.rtima.org/app</span></div><img class="lt" src="../assets/ui-reader-light.png" width="2880" height="1800" loading="lazy" alt="القارئ: شجرة الملفات، وتقرير مفتوح في الوسط، ومخطط العمل بجانبه"><img class="dk" src="../assets/ui-reader-dark.png" width="2880" height="1800" loading="lazy" alt="القارئ: شجرة الملفات، وتقرير مفتوح في الوسط، ومخطط العمل بجانبه"><span class="mk" aria-hidden="true">3</span></figure>
     </div>
   </div>
   <div class="caps">
     <div data-w="1" data-reveal=""><span class="n">1</span><h3>المشروع ← البنود ← المهام ← المخرجات</h3><p>يعرض مخطط العمل كل مهمة ملوّنة حسب حالتها، مع التقارير والتصاميم والقرارات التي أنتجتها. انقر أي عقدة لفتحها.</p></div>
-    <div data-w="2" data-reveal="" style="--d:.08s"><span class="n">2</span><h3>ما يجري الآن، وما ينتظرك</h3><p>بطاقة لكل بند. البنود التي تنتظرك تأتي أولًا باللون الكهرماني، وأسئلتها المفتوحة مطويّة.</p></div>
+    <div data-w="2" data-reveal="" style="--d:.08s"><span class="n">2</span><h3>ما يجري الآن، وما ينتظرك</h3><p>لوحة ببطاقة لكل بند: ينتظرك، قيد العمل، للإنجاز، منجز. البنود التي تنتظرك تأتي أولًا باللون الكهرماني، وأسئلتها المفتوحة مطويّة.</p></div>
     <div data-w="3" data-reveal="" style="--d:.16s"><span class="n">3</span><h3>اقرأه كما في Obsidian</h3><p>شجرة ملفات على اليسار، والمستند في الوسط، والمخطط بجانبه. المسارات داخل المستند روابط. بمظهرين: فاتح وداكن.</p></div>
+  </div>
+  <div class="say pn" data-reveal="">
+    <h3>تفضّل التعليق على الملفات؟</h3>
+    <p>افتح مجلد <code>eleven/</code> في <a href="https://plannotator.ai/">Plannotator</a>، وهي أداة مجانية. علّم على أي موجز أو خطة أو تقرير، ثم اضغط Send Feedback، فتُطبع تعليقاتك في طرفية وكيلك. هذا اختياري: يعمل eleven بدونه. وفي Claude Code يفعل الأمر <code>/eleven-preview</code> ذلك عنك.</p>
+    <code>plannotator annotate eleven/</code>
+    <a class="btn" href="https://github.com/AbdullhRtima/eleven/blob/main/docs/plannotator.md"><span>الإعداد وملاحظات الخصوصية</span><svg class="arr" aria-hidden="true"><use href="#i-arrow"></use></svg></a>
   </div>
   <p class="see-foot"><a class="btn" href="/app/"><span>افتح الواجهة الحية</span><svg class="arr" aria-hidden="true"><use href="#i-arrow"></use></svg></a></p>
 </div></section>

@@ -227,21 +227,22 @@
   </div>
   <div class="install">
     <ol class="steps-mini" data-reveal="">
-      <li><h3>Clone the kit once</h3><p>One copy on your machine serves every project.</p></li>
-      <li><h3>Install into a project</h3><p>Copies <code>eleven/</code> in and hides it from git. Run it again any time; <code>--update</code> never touches your work.</p></li>
+      <li><h3>Run one command</h3><p>In your project folder run <code>npx eleven-kit@latest install</code> (Node 22 or later). No Node? Clone the kit once and run its install script instead.</p></li>
+      <li><h3>It hides itself from git</h3><p>Copies <code>eleven/</code> in and hides it from git. Run <code>npx eleven-kit@latest update</code> any time; it never touches your work.</p></li>
       <li><h3>Tell your agent to lead</h3><p>Claude Code, Codex, opencode, Cursor: anything that reads <code>AGENTS.md</code>.</p></li>
     </ol>
     <div data-reveal="" style="--d:.12s">
       <div class="term" dir="ltr" data-live="" id="term">
         <div class="bar">
           <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
-          <div role="tablist" aria-label="Choose your system">
-            <button role="tab" id="tab-unix" aria-selected="true" aria-controls="termOut" data-os="unix">macOS · Linux</button>
+          <div role="tablist" aria-label="Choose how to install">
+            <button role="tab" id="tab-npx" aria-selected="true" aria-controls="termOut" data-os="npx">npx</button>
+            <button role="tab" id="tab-unix" aria-selected="false" aria-controls="termOut" data-os="unix" tabindex="-1">macOS · Linux</button>
             <button role="tab" id="tab-win" aria-selected="false" aria-controls="termOut" data-os="win" tabindex="-1">Windows · PowerShell</button>
           </div>
           <button class="replay" type="button" id="replay" aria-label="Replay" title="Replay"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 2.6-6.4"></path><path d="M3 3.5v5h5"></path></svg></button>
         </div>
-        <pre id="termOut" role="tabpanel" aria-labelledby="tab-unix" tabindex="0"></pre>
+        <pre id="termOut" role="tabpanel" aria-labelledby="tab-npx" tabindex="0"></pre>
       </div>
       <div class="say">
         <p>Then tell Claude Code, Codex, opencode or Cursor:</p>
@@ -321,15 +322,21 @@
   </div>
   <div class="desk" id="desk" data-live="" data-reveal="">
     <div class="tilt">
-      <figure class="win a" data-w="1"><div class="chrome" aria-hidden="true"><i></i><i></i><i></i><span>eleven.rtima.org/app</span></div><img class="lt" src="assets/ui-graph-light.png" width="1600" height="1000" loading="lazy" alt="The work graph: the project, its items, each item's tasks coloured by status, and the reports, design files and decisions they produced"><img class="dk" src="assets/ui-graph-dark.png" width="1600" height="1000" loading="lazy" alt="The work graph: the project, its items, each item's tasks coloured by status, and the reports, design files and decisions they produced"><span class="mk" aria-hidden="true">1</span></figure>
-      <figure class="win b" data-w="2"><div class="chrome" aria-hidden="true"><i></i><i></i><i></i><span>eleven.rtima.org/app</span></div><img class="lt" src="assets/ui-home-light.png" width="1600" height="1000" loading="lazy" alt="Home: one card per item; the item waiting on you comes first, in amber, with its open questions folded"><img class="dk" src="assets/ui-home-dark.png" width="1600" height="1000" loading="lazy" alt="Home: one card per item; the item waiting on you comes first, in amber, with its open questions folded"><span class="mk" aria-hidden="true">2</span></figure>
-      <figure class="win c" data-w="3"><div class="chrome" aria-hidden="true"><i></i><i></i><i></i><span>eleven.rtima.org/app</span></div><img class="lt" src="assets/ui-reader-light.png" width="1600" height="1000" loading="lazy" alt="The reader: the file tree, a report open in the middle, and the work graph beside it"><img class="dk" src="assets/ui-reader-dark.png" width="1600" height="1000" loading="lazy" alt="The reader: the file tree, a report open in the middle, and the work graph beside it"><span class="mk" aria-hidden="true">3</span></figure>
+      <figure class="win a" data-w="1"><div class="chrome" aria-hidden="true"><i></i><i></i><i></i><span>eleven.rtima.org/app</span></div><img class="lt" src="assets/ui-graph-light.png" width="2880" height="1800" loading="lazy" alt="The work graph: the project, its items, each item's tasks coloured by status, and the reports, design files and decisions they produced"><img class="dk" src="assets/ui-graph-dark.png" width="2880" height="1800" loading="lazy" alt="The work graph: the project, its items, each item's tasks coloured by status, and the reports, design files and decisions they produced"><span class="mk" aria-hidden="true">1</span></figure>
+      <figure class="win b" data-w="2"><div class="chrome" aria-hidden="true"><i></i><i></i><i></i><span>eleven.rtima.org/app</span></div><img class="lt" src="assets/ui-home-light.png" width="2880" height="1800" loading="lazy" alt="Home: a board with one card per item, in four columns: waiting on you, working, to do and done"><img class="dk" src="assets/ui-home-dark.png" width="2880" height="1800" loading="lazy" alt="Home: a board with one card per item, in four columns: waiting on you, working, to do and done"><span class="mk" aria-hidden="true">2</span></figure>
+      <figure class="win c" data-w="3"><div class="chrome" aria-hidden="true"><i></i><i></i><i></i><span>eleven.rtima.org/app</span></div><img class="lt" src="assets/ui-reader-light.png" width="2880" height="1800" loading="lazy" alt="The reader: the file tree, a report open in the middle, and the work graph beside it"><img class="dk" src="assets/ui-reader-dark.png" width="2880" height="1800" loading="lazy" alt="The reader: the file tree, a report open in the middle, and the work graph beside it"><span class="mk" aria-hidden="true">3</span></figure>
     </div>
   </div>
   <div class="caps">
     <div data-w="1" data-reveal=""><span class="n">1</span><h3>Project → items → tasks → outputs</h3><p>The work graph shows every task, coloured by status, with the reports, designs and decisions it produced. Click any node to open it.</p></div>
-    <div data-w="2" data-reveal="" style="--d:.08s"><span class="n">2</span><h3>What's happening, what waits on you</h3><p>One card per item. Items that wait on you come first, in amber, with their open questions folded away.</p></div>
+    <div data-w="2" data-reveal="" style="--d:.08s"><span class="n">2</span><h3>What's happening, what waits on you</h3><p>A board with one card per item: waiting on you, working, to do, done. Items that wait on you come first, in amber, with their open questions folded away.</p></div>
     <div data-w="3" data-reveal="" style="--d:.16s"><span class="n">3</span><h3>Read it like Obsidian</h3><p>A file tree on the left, the doc in the middle, the graph beside it. Paths in a doc are links. Light and dark.</p></div>
+  </div>
+  <div class="say pn" data-reveal="">
+    <h3>Prefer to comment on the files?</h3>
+    <p>Open the <code>eleven/</code> folder in <a href="https://plannotator.ai/">Plannotator</a>, a free tool. Mark up any brief, plan or report, press Send Feedback, and your comments print in your agent's terminal. It's optional: eleven works without it. In Claude Code, <code>/eleven-preview</code> does it for you.</p>
+    <code>plannotator annotate eleven/</code>
+    <a class="btn" href="https://github.com/AbdullhRtima/eleven/blob/main/docs/plannotator.md"><span>Setup and privacy notes</span><svg class="arr" aria-hidden="true"><use href="#i-arrow"></use></svg></a>
   </div>
   <p class="see-foot"><a class="btn" href="/app/"><span>Open the live UI</span><svg class="arr" aria-hidden="true"><use href="#i-arrow"></use></svg></a></p>
 </div></section>
