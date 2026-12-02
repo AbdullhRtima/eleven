@@ -182,10 +182,11 @@ addEventListener("scroll", () => nav.classList.toggle("scrolled", scrollY > 8), 
 (() => {
   const term = $("#term"), out = $("#termOut");
   const L = {
+    npx: [["c", "per"], ["$", "cd ~/code/my-app"], ["$", "npx eleven-kit@latest install"], ["o", "Hidden from git via /Users/you/code/my-app/.git/info/exclude"], ["k", "Installed eleven in /Users/you/code/my-app/eleven"]],
     unix: [["c", "once"], ["$", "git clone https://github.com/AbdullhRtima/eleven ~/eleven"], ["", ""], ["c", "per"], ["$", "~/eleven/install.sh ~/code/my-app"], ["o", "Hidden from git via /Users/you/code/my-app/.git/info/exclude"], ["k", "Installed eleven in /Users/you/code/my-app/eleven"]],
     win: [["c", "once"], [">", "git clone https://github.com/AbdullhRtima/eleven $HOME\\eleven"], ["", ""], ["c", "per"], [">", "~\\eleven\\install.ps1 C:\\code\\my-app"], ["o", "Hidden from git via C:\\code\\my-app\\.git\\info\\exclude"], ["k", "Installed eleven in C:\\code\\my-app\\eleven"]]
   };
-  let os = "unix", run = 0, started = false;
+  let os = "npx", run = 0, started = false;
   const esc = (s) => s.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]);
   // narrow screens wrap a command only at spaces and after a / or \: words (and "my-app") stay whole
   const path = (s) => s.split(/(\s+|[\/\\]+)/).map((p, i) => !p ? "" : i % 2 ? (/\s/.test(p) ? p : esc(p) + "<wbr>") : `<span class="w">${esc(p)}</span>`).join("");
@@ -210,7 +211,7 @@ addEventListener("scroll", () => nav.classList.toggle("scrolled", scrollY > 8), 
   onMotion.push(() => { if (RM) { run++; started = true; out.innerHTML = full(); } });
   const tabs = $$('[role="tab"]', term);
   const pick = (b) => { tabs.forEach((x) => { const on = x === b; x.setAttribute("aria-selected", on); x.tabIndex = on ? 0 : -1; }); out.setAttribute("aria-labelledby", b.id); os = b.dataset.os; started = true; show(); };
-  tabs.forEach((b) => { b.addEventListener("click", () => pick(b)); b.addEventListener("keydown", (e) => { if (e.key === "ArrowRight" || e.key === "ArrowLeft") { const o = tabs[(tabs.indexOf(b) + 1) % 2]; o.focus(); pick(o); } }); });
+  tabs.forEach((b) => { b.addEventListener("click", () => pick(b)); b.addEventListener("keydown", (e) => { if (e.key === "ArrowRight" || e.key === "ArrowLeft") { const o = tabs[(tabs.indexOf(b) + (e.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length]; o.focus(); pick(o); } }); });
   $("#replay").addEventListener("click", () => { started = true; show(); });
   // copy
   const cb = $("#copyBtn");
