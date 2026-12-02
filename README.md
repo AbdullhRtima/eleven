@@ -89,19 +89,6 @@ To pick up where you left off: *Read eleven/AGENTS.md and act as the CTO. Contin
 The scripts don't add them. To use them anyway, copy `eleven/commands/eleven-*.md` to `.claude/commands/`
 and add the line `/.claude/commands/eleven-*.md` to `.git/info/exclude`.
 
-### Preview with Plannotator (optional)
-Plannotator opens the `eleven/` folder in your browser. You comment on any brief, plan or report, press
-**Send Feedback**, and the comments print in your terminal for your agent. It's a free third-party tool, and
-eleven works without it. Setup and use, with the commands and the privacy notes, are in
-[docs/plannotator.md](docs/plannotator.md). In short:
-
-```bash
-curl -fsSL https://plannotator.ai/install.sh | bash -s -- --minimal --version v0.29.11
-plannotator annotate eleven/
-```
-
-Tested with Plannotator v0.29.11 on macOS.
-
 <details>
 <summary><b>Updating the kit</b></summary>
 
@@ -278,6 +265,31 @@ Keep the terminal open while you use it; Ctrl+C stops it. The helper only reads 
 `node eleven/ui/serve.mjs ../other-project`.
 
 With Node 22 or later, `npx eleven-kit@latest serve` does the same, with the same `--port` and path.
+
+### Preview with Plannotator (optional)
+
+Plannotator opens the `eleven/` folder in your browser. You comment on any brief, plan or report, press
+**Send Feedback**, and the comments print in your terminal for your agent. It's a free third-party tool, and
+eleven works without it. Setup and use, with the privacy notes, are in [docs/plannotator.md](docs/plannotator.md).
+Install it once. The `--minimal` option adds only the `plannotator` command:
+
+```bash
+# macOS, Linux, WSL
+curl -fsSL https://plannotator.ai/install.sh | bash -s -- --minimal --version v0.29.11
+```
+
+```powershell
+# Windows (PowerShell)
+& ([scriptblock]::Create((irm https://plannotator.ai/install.ps1))) -Minimal -Version v0.29.11
+```
+
+Then, from your project folder:
+
+```bash
+plannotator annotate eleven/
+```
+
+Tested with Plannotator v0.29.11 on macOS. The Windows and Linux commands are untested.
 
 ## Why it works
 
